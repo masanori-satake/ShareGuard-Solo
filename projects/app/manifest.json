@@ -1,7 +1,11 @@
 {
+  "background": {
+    "service_worker": "background.js"
+  },
   "content_scripts": [
     {
       "js": [
+        "settings.js",
         "core.js",
         "adapters/fixture.js",
         "adapters/loop.js",
@@ -26,7 +30,13 @@
   },
   "manifest_version": 3,
   "name": "ShareGuard-Solo",
+  "optional_host_permissions": [
+    "https://*/*"
+  ],
   "options_page": "options.html",
-  "permissions": ["storage"],
-  "version": "0.3.1"
+  "permissions": [
+    "alarms",
+    "storage"
+  ],
+  "version": "0.4.0"
 }

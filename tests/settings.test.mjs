@@ -1,0 +1,264 @@
+// Tests for the settings logic (projects/app/settings.js): schema
+// validation of distributed org settings, the two-layer destination
+// list, the Web Access Token header builder, and the fetch-state
+// reducer. Pure functions loaded into a vm context, like the core tests.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import vm from "node:vm";
+
+const source = readFileSync(
+  new URL("../projects/app/settings.js", import.meta.url),
+  "utf8",
+);
+const ctx = vm.createContext({ URL });
+vm.runInContext(source, ctx);
+const S = ctx.ShareGuardSettings;
+
+// Objects built inside the vm context carry that realm's prototypes, so
+// deepStrictEqual rejects them; compare JSON-round-tripped copies instead.
+function deep(actual, expected) {
+  assert.deepEqual(JSON.parse(JSON.stringify(actual)), expected);
+}
+
+const orgInput = {
+  shareguardSettings: 1,
+  destinations: [
+    { id: "hq-loop", name: "本社 共有ワークスペース", url: "https://example.com/hq" },
+    { id: "lab-loop", name: "ラボ 共有ワークスペース", url: "https://example.com/lab" },
+  ],
+  stampTemplate: "複製元: {title}",
+  guidelineUrl: "https://example.com/guide",
+  surfaces: { loop: true, copilot: false },
+  bannerStrength: "standard",
+};
+
+test("valid org settings pass through with known keys only", () => {
+  const { settings, dropped } = S.validateOrgSettings({
+    ...orgInput,
+    unknownKey: "x",
+    script: "alert(1)",
+  });
+  assert.equal(settings.destinations.length, 2);
+  assert.equal(settings.stampTemplate, "複製元: {title}");
+  assert.equal(settings.guidelineUrl, "https://example.com/guide");
+  deep(settings.surfaces, { loop: true, copilot: false });
+  deep(dropped.sort(), ["key:script", "key:unknownKey"]);
+  assert.equal("unknownKey" in settings, false);
+});
+
+test("wrapped { settings: ... } input is accepted", () => {
+  const { settings } = S.validateOrgSettings({ settings: orgInput });
+  assert.equal(settings.destinations.length, 2);
+});
+
+test("non-object input yields null settings", () => {
+  assert.equal(S.validateOrgSettings("nope").settings, null);
+  assert.equal(S.validateOrgSettings(null).settings, null);
+  assert.equal(S.validateOrgSettings([1, 2]).settings, null);
+});
+
+test("non-https destinations and guideline URLs are dropped", () => {
+  const { settings, dropped } = S.validateOrgSettings({
+    destinations: [
+      { id: "ok", name: "OK", url: "https://example.com/a" },
+      { id: "http", name: "HTTP", url: "http://example.com/b" },
+      { id: "js", name: "JS", url: "javascript:alert(1)" },
+    ],
+    guidelineUrl: "http://example.com/guide",
+  });
+  deep(settings.destinations.map((d) => d.id), ["ok"]);
+  assert.equal(settings.guidelineUrl, undefined);
+  assert.ok(dropped.includes("guidelineUrl"));
+});
+
+test("duplicate destination ids keep the first entry", () => {
+  const { settings } = S.validateOrgSettings({
+    destinations: [
+      { id: "dup", name: "First", url: "https://example.com/1" },
+      { id: "dup", name: "Second", url: "https://example.com/2" },
+    ],
+  });
+  assert.equal(settings.destinations.length, 1);
+  assert.equal(settings.destinations[0].name, "First");
+});
+
+test("overlong strings and bad ids are dropped", () => {
+  const { settings } = S.validateOrgSettings({
+    destinations: [
+      { id: "bad id!", name: "X", url: "https://example.com" },
+      { id: "ok", name: "n".repeat(101), url: "https://example.com" },
+    ],
+    stampTemplate: "t".repeat(501),
+    bannerStrength: "loud",
+  });
+  deep(settings.destinations, []);
+  assert.equal(settings.stampTemplate, undefined);
+  assert.equal(settings.bannerStrength, undefined);
+});
+
+test("export JSON carries the format marker and no token-shaped fields", () => {
+  const { settings } = S.validateOrgSettings(orgInput);
+  const out = S.buildExportJson(settings);
+  assert.equal(out.shareguardSettings, 1);
+  assert.equal(out.destinations.length, 2);
+  const text = JSON.stringify(out).toLowerCase();
+  assert.equal(text.includes("token"), false);
+  assert.equal(text.includes("authorization"), false);
+});
+
+const personal0 = S.normalizePersonal(null);
+
+test("normalizePersonal sanitizes a stored record", () => {
+  const p = S.normalizePersonal({
+    destinations: [
+      { id: "mine", name: "自分の会議体", url: "https://example.com/mine" },
+      { id: "bad", name: "x", url: "http://example.com" },
+    ],
+    hiddenOrgIds: ["hq-loop", "hq-loop", 42],
+    lastUsedId: "mine",
+  });
+  deep(p.destinations.map((d) => d.id), ["mine"]);
+  deep(p.hiddenOrgIds, ["hq-loop"]);
+  assert.equal(p.lastUsedId, "mine");
+});
+
+test("addPersonalDestination validates and appends immutably", () => {
+  const ok = S.addPersonalDestination(personal0, {
+    id: "p1",
+    name: "プロジェクトA",
+    url: "https://example.com/a",
+  });
+  assert.equal(ok.error, null);
+  assert.equal(ok.personal.destinations.length, 1);
+  assert.equal(personal0.destinations.length, 0);
+  const bad = S.addPersonalDestination(personal0, {
+    id: "p2",
+    name: "x",
+    url: "http://example.com",
+  });
+  assert.equal(bad.error, "invalid-destination");
+  const dup = S.addPersonalDestination(ok.personal, {
+    id: "p1",
+    name: "again",
+    url: "https://example.com/b",
+  });
+  assert.equal(dup.error, "duplicate-id");
+});
+
+test("merge: org first, hidden excluded, personal appended", () => {
+  const { settings } = S.validateOrgSettings(orgInput);
+  let personal = S.normalizePersonal({
+    destinations: [
+      { id: "mine", name: "自分の会議体", url: "https://example.com/mine" },
+    ],
+    hiddenOrgIds: ["lab-loop"],
+    lastUsedId: "mine",
+  });
+  const merged = S.mergeDestinations(settings, personal);
+  deep(
+    merged.items.map((d) => d.id + ":" + d.layer),
+    ["hq-loop:org", "mine:personal"],
+  );
+  assert.equal(merged.initialId, "mine");
+});
+
+test("merge: org wins an id collision; stale lastUsed falls back to null", () => {
+  const { settings } = S.validateOrgSettings(orgInput);
+  const personal = S.normalizePersonal({
+    destinations: [
+      { id: "hq-loop", name: "偽物", url: "https://example.com/fake" },
+    ],
+    lastUsedId: "gone",
+  });
+  const merged = S.mergeDestinations(settings, personal);
+  assert.equal(
+    merged.items.find((d) => d.id === "hq-loop").name,
+    "本社 共有ワークスペース",
+  );
+  assert.equal(merged.initialId, null);
+});
+
+test("hide/unhide and lastUsed round-trip through the personal layer", () => {
+  let p = S.setOrgDestinationHidden(personal0, "hq-loop", true);
+  deep(p.hiddenOrgIds, ["hq-loop"]);
+  p = S.setOrgDestinationHidden(p, "hq-loop", false);
+  deep(p.hiddenOrgIds, []);
+  p = S.recordLastUsedDestination(p, "hq-loop");
+  assert.equal(p.lastUsedId, "hq-loop");
+  const removed = S.removePersonalDestination(
+    S.addPersonalDestination(p, {
+      id: "tmp",
+      name: "tmp",
+      url: "https://example.com/t",
+    }).personal,
+    "tmp",
+  );
+  assert.equal(removed.destinations.length, 0);
+});
+
+test("auth header: bearer preset", () => {
+  deep(S.buildAuthHeader({ mode: "bearer" }, "abc123"), {
+    header: "Bearer abc123",
+  });
+});
+
+test("auth header: template preset replaces every {token}", () => {
+  deep(
+    S.buildAuthHeader(
+      { mode: "template", template: "Token {token} ({token})" },
+      "xyz",
+    ),
+    { header: "Token xyz (xyz)" },
+  );
+});
+
+test("auth header: template without {token} and empty token are errors", () => {
+  assert.equal(
+    S.buildAuthHeader({ mode: "template", template: "Token" }, "xyz").error,
+    "template-missing-token",
+  );
+  assert.equal(S.buildAuthHeader({ mode: "bearer" }, "  ").error, "token-empty");
+  deep(S.buildAuthHeader({ mode: "none" }, "xyz"), { header: null });
+  deep(S.buildAuthHeader(null, "xyz"), { header: null });
+});
+
+test("fetch success replaces settings and stamps provenance", () => {
+  const next = S.applyFetchSuccess(
+    null,
+    { destinations: [] },
+    { type: "url", url: "https://example.com/s.json" },
+    1000,
+  );
+  assert.equal(next.fetchedAt, 1000);
+  assert.equal(next.lastError, null);
+  assert.equal(next.source.type, "url");
+});
+
+test("fetch failure keeps the previous settings and records the error", () => {
+  const prev = S.applyFetchSuccess(
+    null,
+    { destinations: [{ id: "a", name: "A", url: "https://example.com" }] },
+    { type: "url", url: "https://example.com/s.json" },
+    1000,
+  );
+  const failed = S.applyFetchFailure(prev, "http-500", 2000);
+  assert.equal(failed.settings.destinations.length, 1);
+  assert.equal(failed.fetchedAt, 1000);
+  assert.equal(failed.lastAttemptAt, 2000);
+  assert.equal(failed.lastError, "http-500");
+});
+
+test("isStale only applies to URL sources past the interval", () => {
+  const urlState = S.applyFetchSuccess(
+    null,
+    {},
+    { type: "url", url: "https://example.com/s.json" },
+    0,
+  );
+  assert.equal(S.isStale(urlState, S.FETCH_INTERVAL_MS - 1), false);
+  assert.equal(S.isStale(urlState, S.FETCH_INTERVAL_MS), true);
+  const fileState = S.applyFetchSuccess(null, {}, { type: "file" }, 0);
+  assert.equal(S.isStale(fileState, S.FETCH_INTERVAL_MS * 10), false);
+  assert.equal(S.isStale(null, 0), false);
+});
