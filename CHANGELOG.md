@@ -3,6 +3,16 @@
 All notable changes to ShareGuard-Solo are documented here.
 このプロジェクトの notable な変更はここに記録します。
 
+## [0.3.1] - 2026-12-05
+
+### English
+
+- Removed the GitHub Pages deploy caller workflow (`.github/workflows/deploy-pages.yml`). This repository has no Pages site and no web content to publish; the caller only ran once — triggered by its own addition in the bootstrap commit — and failed because Pages is not enabled. No change to the extension itself. (The version bump accompanies this pull request because the shared version-bump check runs on every pull request.)
+
+### 日本語
+
+- GitHub Pages デプロイの呼び出し側ワークフロー（`.github/workflows/deploy-pages.yml`）を削除した。このリポジトリには Pages のサイトも公開する Web コンテンツもなく、呼び出しはブートストラップでファイル自体を追加したときに1回だけ走って、Pages が有効でないため失敗していた。拡張機能本体への変更はない。（版上げは、共通の版数チェックが全プルリクエストで走るため、このプルリクエストに合わせて行う。）
+
 ## [0.3.0] - 2026-12-05
 
 ### English
