@@ -7,11 +7,11 @@ All notable changes to ShareGuard-Solo are documented here.
 
 ### English
 
-- Removed the GitHub Pages deploy caller workflow (`.github/workflows/deploy-pages.yml`). This repository has no Pages site and no web content to publish; the caller only ran once — triggered by its own addition in the bootstrap commit — and failed because Pages is not enabled. No change to the extension itself. (The version bump accompanies this pull request because the shared version-bump check runs on every pull request.)
+- Removed the GitHub Pages deploy caller workflow (`.github/workflows/deploy-pages.yml`). This repository has no Pages site and no web content to publish; the caller only ran once — triggered by its own addition in the bootstrap commit — and failed because Pages is not enabled. No change to the extension itself. (The version bump accompanies this pull request: the shared version-bump check ran on this pull request and failed because the manifest version was unchanged.)
 
 ### 日本語
 
-- GitHub Pages デプロイの呼び出し側ワークフロー（`.github/workflows/deploy-pages.yml`）を削除した。このリポジトリには Pages のサイトも公開する Web コンテンツもなく、呼び出しはブートストラップでファイル自体を追加したときに1回だけ走って、Pages が有効でないため失敗していた。拡張機能本体への変更はない。（版上げは、共通の版数チェックが全プルリクエストで走るため、このプルリクエストに合わせて行う。）
+- GitHub Pages デプロイの呼び出し側ワークフロー（`.github/workflows/deploy-pages.yml`）を削除した。このリポジトリには Pages のサイトも公開する Web コンテンツもなく、呼び出しはブートストラップでファイル自体を追加したときに1回だけ走って、Pages が有効でないため失敗していた。拡張機能本体への変更はない。（このプルリクエストでは共通の版数チェックが走り、マニフェストの版が据え置きのため失敗したので、版上げを合わせて行う。）
 
 ## [0.3.0] - 2026-12-05
 
