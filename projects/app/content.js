@@ -144,12 +144,21 @@
   // add-to-workspace button) appear only once Loop has finished rendering.
   // Until one of them is seen on a page surface, the read is provisional
   // and worth retrying. Other adapters (fixtures) settle immediately.
+  // On a workspace page the connection button — the only source of the
+  // workspace name — renders LATER than those landmarks (verified on a
+  // real page, 2026-12-05: the member count was already known while the
+  // name stayed null), so the read is also provisional until the name
+  // resolves; the retry budget bounds the wait either way.
   function isSettled(result) {
     var raw = result && result.raw;
     if (!raw || typeof raw.memberCount === "undefined") return true;
     if (result.signals.surface !== "loop-page") return true;
     if (!raw.urlDecoded) return true;
-    return raw.memberCount !== null || raw.addToWorkspaceButton === true;
+    if (raw.memberCount === null && raw.addToWorkspaceButton !== true) {
+      return false;
+    }
+    if (raw.hasWorkspace && raw.workspaceName === null) return false;
+    return true;
   }
 
   var retryIndex = 0;
