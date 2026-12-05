@@ -152,7 +152,7 @@ test("workspace page, owner only -> personal, shared unknown", () => {
       url: pageUrl(WORKSPACE_PAGE),
       title: "週次メモ",
       buttons: [
-        btn("プロジェクトX"),
+        btn("プロジェクトX に接続しました"),
         btn("1 人のメンバー"),
         btn("共有場所"),
         btn("共有"),
@@ -193,11 +193,13 @@ test("workspace page, link-shared only -> shared stays unknown", () => {
 });
 
 test("real page shape: invite/manage member button on a linked page", () => {
-  // Button set captured from a real personal Loop page (2026-12-05): the
-  // member signal is the sidebar's "1メンバーの招待と管理", surrounded by
-  // the app chrome buttons that must not be mistaken for the workspace
-  // name. The page had a share link issued, but that is not detectable,
-  // so shared stays "unknown".
+  // Button set modelled on a real personal Loop page (2026-12-05): the
+  // member signal is the sidebar's "1メンバーの招待と管理". The workspace
+  // name comes only from the connection button ("…に接続しました") —
+  // the sidebar toggle "ナビゲーション バーを折りたたむ" appears earlier
+  // in DOM order and was really reported as the name by the previous
+  // DOM-order scan. The page had a share link issued, but that is not
+  // detectable, so shared stays "unknown".
   const { signals, raw } = loop.readSignals(
     stubDoc({
       url: pageUrl(WORKSPACE_PAGE_LINKED),
@@ -206,9 +208,11 @@ test("real page shape: invite/manage member button on a linked page", () => {
         btn("新規作成"),
         btn("検索"),
         btn("0 件の未読通知通知"),
+        btn("ナビゲーション バーを折りたたむ"),
         btn("ShareGuard検証用"),
         btn("1メンバーの招待と管理"),
         btn("共有"),
+        btn("ShareGuard検証用 に接続しました"),
       ],
     }),
   );
@@ -217,6 +221,34 @@ test("real page shape: invite/manage member button on a linked page", () => {
   assert.equal(raw.workspaceName, "ShareGuard検証用");
   assert.equal(signals.storage, "personal");
   assert.equal(signals.shared, "unknown");
+});
+
+test("no connection button -> workspace name is null, never a guess", () => {
+  // The same real-page button set minus the connection button: plain
+  // name-like buttons (a sidebar workspace entry) must not be picked
+  // up as the workspace name.
+  const { raw } = loop.readSignals(
+    stubDoc({
+      url: pageUrl(WORKSPACE_PAGE),
+      buttons: [
+        btn("ナビゲーション バーを折りたたむ"),
+        btn("ShareGuard検証用"),
+        btn("1 人のメンバー"),
+        btn("共有"),
+      ],
+    }),
+  );
+  assert.equal(raw.workspaceName, null);
+});
+
+test("workspace name may itself contain 接続", () => {
+  const { raw } = loop.readSignals(
+    stubDoc({
+      url: pageUrl(WORKSPACE_PAGE),
+      buttons: [btn("接続テスト に接続しました"), btn("1 人のメンバー")],
+    }),
+  );
+  assert.equal(raw.workspaceName, "接続テスト");
 });
 
 test("workspace page with 2+ members -> shared storage", () => {
@@ -239,7 +271,10 @@ test("workspace page with an English member label -> shared storage", () => {
   );
   assert.equal(signals.storage, "shared");
   assert.equal(raw.memberCount, 2);
-  assert.equal(raw.workspaceName, "Project X");
+  // No connection button in this set: the name is not guessed from the
+  // plain "Project X" button (the English connection pattern is
+  // unverified, and a non-match yields null).
+  assert.equal(raw.workspaceName, null);
 });
 
 test("workspace page without the member button -> storage unknown", () => {
@@ -253,6 +288,7 @@ test("workspace page without the member button -> storage unknown", () => {
   assert.equal(signals.shared, "unknown");
   assert.equal(raw.memberCount, null);
   assert.equal(raw.memberButtonText, null);
+  assert.equal(raw.workspaceName, null);
 });
 
 test("Ideas page -> personal, shared unknown, add-to-workspace present", () => {
@@ -296,7 +332,7 @@ test("Loop home -> surface loop-home only", () => {
 
 test("adapter identity is the personal profile", () => {
   assert.equal(loop.name, "loop-personal");
-  assert.equal(loop.version, "0.1.2");
+  assert.equal(loop.version, "0.1.3");
 });
 
 // --- integration with the core --------------------------------------------
