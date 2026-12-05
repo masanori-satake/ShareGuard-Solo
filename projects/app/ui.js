@@ -227,6 +227,18 @@
           info.inventory.atRisk,
       );
     }
+    if (info.destinations) {
+      lines.push(
+        "destinations: " +
+          info.destinations.total +
+          " (org " +
+          info.destinations.org +
+          ", personal " +
+          info.destinations.personal +
+          ") via " +
+          info.destinations.source,
+      );
+    }
     lines.push(
       "signals: " + JSON.stringify(info.signals),
       "raw: " + JSON.stringify(info.raw),

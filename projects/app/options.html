@@ -7,9 +7,14 @@
       body {
         font: 14px/1.6 sans-serif;
         margin: 24px;
-        max-width: 640px;
+        max-width: 720px;
       }
-      label {
+      h2 {
+        margin-top: 32px;
+        border-bottom: 1px solid #ccc;
+        padding-bottom: 4px;
+      }
+      label.row {
         display: flex;
         gap: 8px;
         align-items: center;
@@ -18,21 +23,184 @@
         color: #555;
         font-size: 13px;
       }
+      .status {
+        background: #f4f4f4;
+        border: 1px solid #ddd;
+        border-radius: 6px;
+        padding: 10px 14px;
+        white-space: pre-line;
+      }
+      .error {
+        color: #b3261e;
+      }
+      ul.dest {
+        list-style: none;
+        padding-left: 0;
+      }
+      ul.dest li {
+        display: flex;
+        gap: 10px;
+        align-items: baseline;
+        padding: 4px 0;
+        border-bottom: 1px dotted #ddd;
+      }
+      ul.dest .url {
+        color: #555;
+        font-size: 12px;
+        word-break: break-all;
+      }
+      ul.dest .spacer {
+        flex: 1;
+      }
+      input[type="text"],
+      input[type="url"],
+      input[type="password"],
+      select {
+        padding: 4px 6px;
+      }
+      .wide {
+        width: 100%;
+        box-sizing: border-box;
+      }
+      .field {
+        margin: 8px 0;
+      }
+      button {
+        padding: 4px 12px;
+      }
     </style>
   </head>
   <body>
     <h1>ShareGuard-Solo 設定</h1>
-    <label>
+
+    <h2>診断モード</h2>
+    <label class="row">
       <input type="checkbox" id="diagnostics" />
       診断モード（ページ上に検出結果と信号の生値を表示する）
     </label>
     <p class="note">
       診断モードは、実機で「何をどう検出したか」をスクリーンショットで持ち帰るためのものです。通常はオフにしてください。
     </p>
+
+    <h2>組織設定の配布</h2>
     <p class="note">
-      TODO:
-      組織設定の配布（ファイル／URL）、移動先リスト（標準＋個人の追加）は後続ステップでここに追加されます。
+      組織の設定（推奨の移動先リスト、刻印文言、ガイドラインへのリンクなど）を、ファイルまたは
+      URL
+      から取り込みます。取り込んだ設定は検証してから適用します（未知の項目は捨て、URL
+      は https
+      のものだけを使います）。組織設定がある項目は、個人の設定より組織設定が優先します。
     </p>
+    <div class="status" id="org-status">読み込み中…</div>
+
+    <div class="field">
+      <label for="import-file">ファイルから読み込む（JSON）</label><br />
+      <input type="file" id="import-file" accept=".json,application/json" />
+      <span class="note" id="import-result"></span>
+    </div>
+    <div class="field">
+      <button id="export-btn" type="button">
+        現在の組織設定をファイルに書き出す
+      </button>
+      <span class="note"
+        >書き出しにトークンは含まれません。組織設定が未適用のときは空の設定を書き出します。</span
+      >
+    </div>
+
+    <div class="field">
+      <label for="url-input"
+        >URL から取得（組織が公開している設定 JSON の URL）</label
+      ><br />
+      <input
+        type="url"
+        id="url-input"
+        class="wide"
+        placeholder="https://example.com/shareguard-settings.json"
+      />
+    </div>
+    <div class="field">
+      <button id="url-save" type="button">URL を登録して今すぐ取得</button>
+      <button id="url-refetch" type="button">今すぐ再取得</button>
+      <span class="note" id="url-result"></span>
+    </div>
+    <p class="note">
+      登録時に、そのサイトへのアクセス許可を確認します。登録後は12時間ごとに自動で再取得し、失敗したときは前回の設定を保持して、上の状態欄にその旨を表示します。ブラウザでそのサイトにサインイン済みなら、そのセッションで取得します。
+    </p>
+
+    <h3>Web Access Token（認証が要る取得先用）</h3>
+    <p class="note">
+      状態: <span id="token-status">未設定</span><br />
+      サインインのセッションでは取得できない置き場（Git サーバの raw / API
+      エンドポイントなど）向けに、その URL 専用のトークンを Authorization
+      ヘッダーで送ります。トークンはこの端末内にだけ保存し、同期も書き出しもしません。送り先は登録した
+      URL
+      のオリジンに限り、リダイレクト先へは送りません。読み取り専用スコープのトークンで足ります。
+    </p>
+    <div class="field">
+      <label for="token-mode">ヘッダー形式</label>
+      <select id="token-mode">
+        <option value="bearer">Bearer（Authorization: Bearer トークン）</option>
+        <option value="template">テンプレート（{token} を置換）</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="token-template"
+        >テンプレート（形式がテンプレートのとき）</label
+      ><br />
+      <input
+        type="text"
+        id="token-template"
+        class="wide"
+        placeholder="例: Token {token}"
+      />
+    </div>
+    <div class="field">
+      <label for="token-value">トークン</label><br />
+      <input
+        type="password"
+        id="token-value"
+        class="wide"
+        autocomplete="off"
+        placeholder="設定済みのときは空欄のままで変更されません"
+      />
+    </div>
+    <div class="field">
+      <button id="token-save" type="button">トークンを保存</button>
+      <button id="token-clear" type="button">トークンを削除</button>
+      <span class="note" id="token-result"></span>
+    </div>
+
+    <h2>移動先リスト</h2>
+    <p class="note">
+      バナーから移動・複製するときの候補です。標準（組織設定）の項目は編集できませんが、関係のないものは非表示にできます（再取得しても非表示は維持されます）。自分の会議体・プロジェクトの格納先は個人の追加として足せます。
+    </p>
+    <h3>標準（組織設定）</h3>
+    <ul class="dest" id="org-dest-list"></ul>
+    <h3>個人の追加</h3>
+    <ul class="dest" id="personal-dest-list"></ul>
+    <div class="field">
+      <label for="add-name">名前</label><br />
+      <input
+        type="text"
+        id="add-name"
+        class="wide"
+        placeholder="例: プロジェクトA 共有ワークスペース"
+      />
+    </div>
+    <div class="field">
+      <label for="add-url">URL（https）</label><br />
+      <input
+        type="url"
+        id="add-url"
+        class="wide"
+        placeholder="https://loop.cloud.microsoft/..."
+      />
+    </div>
+    <div class="field">
+      <button id="add-btn" type="button">移動先を追加</button>
+      <span class="error" id="add-error"></span>
+    </div>
+
+    <script src="settings.js"></script>
     <script src="options.js"></script>
   </body>
 </html>

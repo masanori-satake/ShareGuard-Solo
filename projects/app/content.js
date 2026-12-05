@@ -14,6 +14,7 @@
   "use strict";
 
   var SETTINGS_KEY = "shareguard.settings.v1";
+  var ORG_KEY = "shareguard.org.v1";
   var RETRY_DELAYS_MS = [1000, 2000, 3000, 5000, 8000];
   var URL_WATCH_MS = 1000;
 
@@ -29,10 +30,36 @@
       callback({ diagnostics: on });
       return;
     }
-    chrome.storage.local.get(SETTINGS_KEY, function (items) {
+    chrome.storage.local.get([SETTINGS_KEY, ORG_KEY], function (items) {
       var saved = (items && items[SETTINGS_KEY]) || {};
-      callback({ diagnostics: !!saved.diagnostics });
+      callback({
+        diagnostics: !!saved.diagnostics,
+        destinations: summarizeDestinations(saved, items && items[ORG_KEY]),
+      });
     });
+  }
+
+  // The merged destination list (org layer minus hidden, plus personal
+  // additions) as a one-line summary for the diagnostics panel: it proves
+  // the settings pipeline reached the page without rendering the list
+  // itself here (the banner's move flow is a later step).
+  function summarizeDestinations(personalRecord, orgState) {
+    var S = window.ShareGuardSettings;
+    if (!S) return null;
+    var personal = S.normalizePersonal(personalRecord);
+    var orgSettings = orgState && orgState.settings ? orgState.settings : null;
+    var merged = S.mergeDestinations(orgSettings, personal);
+    if (merged.items.length === 0) return null;
+    var orgCount = 0;
+    merged.items.forEach(function (d) {
+      if (d.layer === "org") orgCount++;
+    });
+    return {
+      total: merged.items.length,
+      org: orgCount,
+      personal: merged.items.length - orgCount,
+      source: orgState && orgState.source ? orgState.source.type : "personal",
+    };
   }
 
   function pickAdapter(doc) {
@@ -93,6 +120,7 @@
         inventory: inventorySummary
           ? { total: inventorySummary.total, atRisk: inventorySummary.atRisk }
           : null,
+        destinations: settings.destinations || null,
       });
     } else {
       UI.removeById(document, UI.IDS.diagnostics);
