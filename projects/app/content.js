@@ -45,9 +45,11 @@
   // itself here (the banner's move flow is a later step).
   function summarizeDestinations(personalRecord, orgState) {
     var S = window.ShareGuardSettings;
-    if (!S || !orgState || !orgState.settings) return null;
+    if (!S) return null;
     var personal = S.normalizePersonal(personalRecord);
-    var merged = S.mergeDestinations(orgState.settings, personal);
+    var orgSettings = orgState && orgState.settings ? orgState.settings : null;
+    var merged = S.mergeDestinations(orgSettings, personal);
+    if (merged.items.length === 0) return null;
     var orgCount = 0;
     merged.items.forEach(function (d) {
       if (d.layer === "org") orgCount++;
@@ -56,7 +58,8 @@
       total: merged.items.length,
       org: orgCount,
       personal: merged.items.length - orgCount,
-      source: orgState.source ? orgState.source.type : "unknown",
+      source:
+        orgState && orgState.source ? orgState.source.type : "personal",
     };
   }
 

@@ -34,7 +34,7 @@ State lives on the pages themselves (a mark in the title, a notice at the top, p
 - **Copy flow (planned)** — for pages that cannot be moved (such as .loop meeting notes): guided copy to a shared workspace, a stamp on the source marking it as no longer the master, and locking the source against further edits.
 - **Organisation settings by distribution** — nothing organisation-specific is hardcoded. Recommended destinations, stamp wording, and guideline links arrive as a settings file: import a JSON file, or register a URL and the extension refetches it every 12 hours (with an optional per-URL access token for SSO-backed servers). Distributed settings are validated before use, and the standard destination list can be extended with your own entries and trimmed by hiding entries.
 - **Diagnostics mode** — a panel showing exactly what was detected and from which signals, so real-machine checks can be reported with one screenshot.
-- **100% local, zero tracking** — detection runs on the page in your own browser. Nothing is collected or sent anywhere.
+- **100% local, zero tracking** — detection runs on the page in your own browser. Nothing about the pages you view is collected or sent anywhere; the only request the extension makes is fetching the settings file from a URL you registered yourself, which sends your browser session (cookies) and, when you set one, that URL's access token.
 
 ## Development status
 
@@ -73,7 +73,7 @@ ShareGuard-Solo は利用者側の対策です。ページが個人側に置か�
 - **複製フロー（予定）** — 会議メモ（.loop）など直接「移動」できないもののために、共有ワークスペースへの複製、コピー元への刻印（マスターでないことの明示）、コピー元のロックを支援します。
 - **組織設定の配布** — 組織依存の部分はハードコードしません。推奨の移動先リスト、刻印文言、ガイドラインへのリンクは設定ファイルで配ります。JSON ファイルの読み込み、または URL の登録（12時間ごとに自動で再取得。SSO の裏のサーバ向けに URL 専用のアクセストークンにも対応）。配布された設定は検証してから使い、標準の移動先リストには自分の格納先を足したり、不要な項目を非表示にしたりできます。
 - **診断モード** — 何をどの信号から検出したかをパネルに表示し、実機確認をスクリーンショット1枚で報告できます。
-- **100% ローカル、トラッキングなし** — 検出は自分のブラウザの中で完結します。収集も送信もしません。
+- **100% ローカル、トラッキングなし** — 検出は自分のブラウザの中で完結します。見ているページの情報が収集・送信されることはありません。外部へのリクエストは、自分で登録した設定 URL からの取得だけで、その際にブラウザのセッション（Cookie）と、設定していればその URL 用のアクセストークンが送られます。
 
 ## 開発状況
 

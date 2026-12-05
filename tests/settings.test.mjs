@@ -108,6 +108,35 @@ test("overlong strings and bad ids are dropped", () => {
   assert.equal(settings.bannerStrength, undefined);
 });
 
+test("ids colliding with Object.prototype members stay safe (Set-based)", () => {
+  const { settings } = S.validateOrgSettings({
+    destinations: [
+      { id: "__proto__", name: "P1", url: "https://example.com/1" },
+      { id: "__proto__", name: "P2", url: "https://example.com/2" },
+      { id: "constructor", name: "C", url: "https://example.com/3" },
+    ],
+  });
+  // With a plain {} dictionary the first "__proto__" would already read
+  // as a duplicate (it resolves to Object.prototype); a Set keeps the
+  // first entry and drops only the true duplicate.
+  deep(settings.destinations.map((d) => d.id), ["__proto__", "constructor"]);
+  const personal = S.normalizePersonal({
+    destinations: [
+      { id: "__proto__", name: "Mine", url: "https://example.com/m" },
+      { id: "__proto__", name: "Mine2", url: "https://example.com/m2" },
+    ],
+    hiddenOrgIds: ["__proto__"],
+  });
+  assert.equal(personal.destinations.length, 1);
+  const merged = S.mergeDestinations(settings, personal);
+  // The hidden org entry is excluded; the personal entry with the same
+  // id is a different layer's own item and still shows.
+  deep(
+    merged.items.map((d) => d.id + ":" + d.layer),
+    ["constructor:org", "__proto__:personal"],
+  );
+});
+
 test("export JSON carries the format marker and no token-shaped fields", () => {
   const { settings } = S.validateOrgSettings(orgInput);
   const out = S.buildExportJson(settings);

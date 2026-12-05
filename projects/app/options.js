@@ -68,7 +68,7 @@
   function renderOrgStatus() {
     var el = $("org-status");
     var org = state.orgState;
-    if (!org || !org.settings) {
+    if (!org) {
       el.textContent =
         "組織設定は未適用です。ファイルの読み込みか URL の登録をすると適用されます。";
       return;
@@ -82,14 +82,20 @@
       lines.push("取得元: 不明");
     }
     lines.push("最終取得: " + formatTime(org.fetchedAt));
-    var count =
-      org.settings.destinations && org.settings.destinations.length
-        ? org.settings.destinations.length
-        : 0;
-    lines.push("適用中の内容: 移動先 " + count + " 件");
+    if (org.settings) {
+      var count =
+        org.settings.destinations && org.settings.destinations.length
+          ? org.settings.destinations.length
+          : 0;
+      lines.push("適用中の内容: 移動先 " + count + " 件");
+    } else {
+      lines.push("適用中の内容: まだありません（初回の取得が成功していません）");
+    }
     if (org.lastError) {
       lines.push(
-        "直近の再取得で失敗しました（前回の設定を保持しています）: " +
+        (org.settings
+          ? "直近の再取得で失敗しました（前回の設定を保持しています）: "
+          : "直近の取得で失敗しました: ") +
           org.lastError +
           " / 試行 " +
           formatTime(org.lastAttemptAt),

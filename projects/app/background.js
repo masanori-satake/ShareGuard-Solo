@@ -2,9 +2,10 @@
 // fetch pipeline (the options page only edits records and asks the
 // worker to refetch, so the fetch logic lives in exactly one place).
 //
-// - On install/startup it registers a 12-hour alarm; when the alarm
-//   fires (or the worker starts) and the stored URL source is stale,
-//   it refetches.
+// - On install/startup it registers an hourly alarm; when the alarm
+//   fires (or the worker starts) and the stored URL source is stale
+//   (11 hours, so a successful fetch is never more than 12 hours after
+//   the previous one), it refetches.
 // - The fetch sends the browser session (cookies) by default, so SSO
 //   portals work when the user is signed in. When a Web Access Token is
 //   stored for exactly this URL, its Authorization header is added.
@@ -19,7 +20,10 @@ importScripts("settings.js");
 var ORG_KEY = "shareguard.org.v1";
 var TOKEN_KEY = "shareguard.token.v1";
 var ALARM_NAME = "shareguard-refetch";
-var ALARM_PERIOD_MINUTES = 12 * 60;
+// Hourly checks against the 11-hour staleness threshold in settings.js
+// keep the success-to-success gap under 12 hours, including right after
+// a manual fetch (a 12-hour alarm could otherwise drift to ~24 hours).
+var ALARM_PERIOD_MINUTES = 60;
 
 function storageGet(keys) {
   return new Promise(function (resolve) {
@@ -42,6 +46,12 @@ async function refetchNow() {
   }
   var url = orgState.source.url;
   var now = Date.now();
+  // Generation marker of the state this fetch started from. The fetch
+  // can take seconds; if the record changed meanwhile (a new source was
+  // registered, a file was imported, another fetch landed), this result
+  // is stale and must not overwrite the newer state — on the failure
+  // path either, whose write-back carries the old record with it.
+  var startKey = stateKey(orgState);
 
   var headers = {};
   var tokenRecord = items[TOKEN_KEY] || null;
@@ -85,6 +95,13 @@ async function refetchNow() {
       now,
     );
   }
+  // Single write path for fetch results, guarded by the generation
+  // marker: re-read the record and write only if it is still the state
+  // this fetch started from.
+  var current = await storageGet([ORG_KEY]);
+  if (stateKey(current[ORG_KEY] || null) !== startKey) {
+    return { status: "superseded" };
+  }
   var update = {};
   update[ORG_KEY] = next;
   await storageSet(update);
@@ -93,6 +110,15 @@ async function refetchNow() {
     error: next.lastError,
     fetchedAt: next.fetchedAt,
   };
+}
+
+function stateKey(orgState) {
+  if (!orgState) return "none";
+  return JSON.stringify([
+    orgState.source || null,
+    orgState.fetchedAt || null,
+    orgState.lastAttemptAt || null,
+  ]);
 }
 
 async function refetchIfStale() {

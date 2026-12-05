@@ -21,7 +21,10 @@
   "use strict";
 
   var FORMAT_VERSION = 1;
-  var FETCH_INTERVAL_MS = 12 * 60 * 60 * 1000;
+  // Refetch staleness threshold. The background worker checks hourly, so
+  // an 11-hour threshold keeps the success-to-success gap under the
+  // promised 12 hours even when the last fetch was a manual one.
+  var FETCH_INTERVAL_MS = 11 * 60 * 60 * 1000;
 
   var LIMITS = {
     name: 100,
@@ -96,7 +99,7 @@
 
     if (raw.destinations !== undefined) {
       var list = [];
-      var seenIds = {};
+      var seenIds = new Set();
       if (Array.isArray(raw.destinations)) {
         raw.destinations.forEach(function (item, index) {
           if (list.length >= LIMITS.destinations) {
@@ -108,11 +111,11 @@
             dropped.push("destinations[" + index + "]");
             return;
           }
-          if (seenIds[valid.id]) {
+          if (seenIds.has(valid.id)) {
             dropped.push("destinations[" + index + "] (duplicate id)");
             return;
           }
-          seenIds[valid.id] = true;
+          seenIds.add(valid.id);
           list.push(valid);
         });
       } else {
@@ -177,11 +180,11 @@
     var personal = { destinations: [], hiddenOrgIds: [], lastUsedId: null };
     if (!isPlainObject(raw)) return personal;
     if (Array.isArray(raw.destinations)) {
-      var seen = {};
+      var seen = new Set();
       raw.destinations.forEach(function (item) {
         var valid = validateDestination(item);
-        if (valid && !seen[valid.id]) {
-          seen[valid.id] = true;
+        if (valid && !seen.has(valid.id)) {
+          seen.add(valid.id);
           personal.destinations.push(valid);
         }
       });
@@ -259,23 +262,20 @@
   // is the last used destination when it is still in the list.
   function mergeDestinations(orgSettings, personal) {
     var items = [];
-    var seen = {};
+    var seen = new Set();
     var orgList =
       orgSettings && Array.isArray(orgSettings.destinations)
         ? orgSettings.destinations
         : [];
-    var hidden = {};
-    (personal.hiddenOrgIds || []).forEach(function (id) {
-      hidden[id] = true;
-    });
+    var hidden = new Set(personal.hiddenOrgIds || []);
     orgList.forEach(function (d) {
-      if (hidden[d.id] || seen[d.id]) return;
-      seen[d.id] = true;
+      if (hidden.has(d.id) || seen.has(d.id)) return;
+      seen.add(d.id);
       items.push({ id: d.id, name: d.name, url: d.url, layer: "org" });
     });
     (personal.destinations || []).forEach(function (d) {
-      if (seen[d.id]) return;
-      seen[d.id] = true;
+      if (seen.has(d.id)) return;
+      seen.add(d.id);
       items.push({ id: d.id, name: d.name, url: d.url, layer: "personal" });
     });
     var initialId = null;
