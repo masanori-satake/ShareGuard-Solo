@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <title>ShareGuard-Solo 設定</title>
+    <style>
+      body {
+        font: 14px/1.6 sans-serif;
+        margin: 24px;
+        max-width: 640px;
+      }
+      label {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      .note {
+        color: #555;
+        font-size: 13px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>ShareGuard-Solo 設定</h1>
+    <label>
+      <input type="checkbox" id="diagnostics" />
+      診断モード（ページ上に検出結果と信号の生値を表示する）
+    </label>
+    <p class="note">
+      診断モードは、実機で「何をどう検出したか」をスクリーンショットで持ち帰るためのものです。通常はオフにしてください。
+    </p>
+    <p class="note">
+      TODO: 組織設定の配布（ファイル／URL）、移動先リスト（標準＋個人の追加）は後続ステップでここに追加されます。
+    </p>
+    <script src="options.js"></script>
+  </body>
+</html>

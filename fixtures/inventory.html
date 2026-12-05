@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ja" data-sg-surface="list-screen">
+  <head>
+    <meta charset="utf-8" />
+    <title>Fixture: inventory — ShareGuard-Solo</title>
+    <style>body { font: 15px/1.7 sans-serif; margin: 40px; } li { margin: 4px 0; }</style>
+  </head>
+  <body>
+    <h1>フィクスチャ: inventory（S4 棚卸し）</h1>
+    <p>
+      一覧画面（Loop ホーム／ワークスペースのページ一覧）を模したフィクスチャ。
+      各行が1ページ分の信号を持ち、棚卸しパネルは画面で見える情報だけから生成されます。
+    </p>
+    <p>期待結果: 全6件／要対応3件／注意1件／問題なし2件の棚卸しパネルが出る（ページ自体のバナーは出ない）</p>
+    <p>診断モードは URL に <code>?sg-diagnostics=1</code> を付けると有効になります。</p>
+    <ul>
+      <li data-sg-page data-sg-title="週次定例の議事録まとめ" data-sg-surface="loop-page" data-sg-storage="personal" data-sg-shared="true">週次定例の議事録まとめ（個人 × 共有中 → 要対応）</li>
+      <li data-sg-page data-sg-title="プロジェクトX 企画ドラフト" data-sg-surface="copilot-page" data-sg-storage="personal" data-sg-shared="true">プロジェクトX 企画ドラフト（個人 × 共有中 → 要対応）</li>
+      <li data-sg-page data-sg-title="定例会議メモ（12/2）" data-sg-surface="meeting-note" data-sg-storage="personal" data-sg-owner="self">定例会議メモ（12/2）（自分の個人スペース → 要対応）</li>
+      <li data-sg-page data-sg-title="定例会議メモ（11/25）" data-sg-surface="meeting-note" data-sg-storage="personal" data-sg-owner="other" data-sg-owner-name="田中">定例会議メモ（11/25）（田中さんの個人スペース → 注意）</li>
+      <li data-sg-page data-sg-title="自分の読書メモ" data-sg-surface="loop-page" data-sg-storage="personal" data-sg-shared="false">自分の読書メモ（個人・未共有 → 問題なし）</li>
+      <li data-sg-page data-sg-title="チーム共有ボード" data-sg-surface="loop-page" data-sg-storage="shared" data-sg-shared="true">チーム共有ボード（共有ワークスペース → 問題なし）</li>
+    </ul>
+    <script src="../projects/app/core.js"></script>
+    <script src="../projects/app/adapters/fixture.js"></script>
+    <script src="../projects/app/adapters/loop.js"></script>
+    <script src="../projects/app/ui.js"></script>
+    <script src="../projects/app/content.js"></script>
+  </body>
+</html>

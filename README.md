@@ -1,0 +1,84 @@
+# ShareGuard-Solo
+
+[![version](https://img.shields.io/badge/version-0.3.0-blue)](projects/app/manifest.json)
+[![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![Privacy: 100% Local](https://img.shields.io/badge/Privacy-100%25%20Local-brightgreen)](#privacy)
+[![Manifest V3](https://img.shields.io/badge/Manifest-V3-orange)](projects/app/manifest.json)
+
+<p align="center">
+  <strong>Language / 言語:</strong> <a href="#english">English</a> | <a href="#japanese">日本語</a>
+</p>
+
+---
+
+<a id="english"></a>
+
+## English
+
+ShareGuard-Solo watches over your shared Loop pages and Copilot Pages. A page that lives in a personal space — your My workspace, your personal container, your OneDrive — disappears when its owner's situation changes, even though the whole team uses it. ShareGuard-Solo notices "personal storage × shared with the team" and tells the owner, while there is still time to move the page to a shared workspace where it belongs.
+
+## Overview
+
+In Microsoft 365, where a Loop page or meeting note is stored is decided by where it was created, not by who uses it. Meeting notes for a non-channel meeting are created in the OneDrive of whoever opened them first — who may not even be the organiser. Pages in "My workspace" and Copilot Pages live in a personal container. All of these look like ordinary shared pages, but they follow their owner's account: when the owner transfers or leaves, the retention period passes quietly and the pages are gone, links and all.
+
+ShareGuard-Solo is the user-side countermeasure. It detects, on the page itself, whether the page is stored personally while being shared, and shows a calm, factual banner: this page carries a loss risk, and moving it to a shared workspace is what makes it a team asset. It never moves, copies, or deletes anything on its own — every action stays one click by the owner.
+
+State lives on the pages themselves (a mark in the title, a notice at the top, permissions), never in an extension-side ledger, so the marks survive reinstalls and are visible to members who do not use the extension.
+
+## Features
+
+- **Loss-risk banner** — when a personally stored page is shared with others, a banner explains the risk in plain facts and offers the move to a shared workspace.
+- **Meeting-note ownership notice** — meeting notes show whose personal space they live in, including notes you became the owner of just by opening them first.
+- **Inventory (planned)** — a periodic list of "personally owned but shared" pages, so each member can see how much loss risk they hold.
+- **Departure mode (planned)** — the inventory as a step-by-step checklist for when a transfer or departure is decided.
+- **Copy flow (planned)** — for pages that cannot be moved (such as .loop meeting notes): guided copy to a shared workspace, a stamp on the source marking it as no longer the master, and locking the source against further edits.
+- **Organisation settings by distribution (planned)** — nothing organisation-specific is hardcoded. Recommended destinations, stamp wording, and guideline links arrive as a settings file: import, or fetch from a URL (with an access token for SSO-backed servers). The standard destination list can be extended with your own entries.
+- **Diagnostics mode** — a panel showing exactly what was detected and from which signals, so real-machine checks can be reported with one screenshot.
+- **100% local, zero tracking** — detection runs on the page in your own browser. Nothing is collected or sent anywhere.
+
+## Development status
+
+Step 1 (0.1.0): project skeleton, the pure detection core with unit tests, a fixture adapter (signals via `data-*` attributes), the banner/subtle/diagnostics UI, and static fixture pages. The real Loop adapter's selectors are deliberately not written yet — they will be determined from real-machine diagnostics, never guessed.
+
+S4 inventory mock (0.3.0): the detection core can now classify a whole list of pages at once, and the fixture adapter/UI render an inventory panel from a modelled list screen — at-risk pages first, with owner information, built only from what the list screen itself shows. The real Loop adapter does not read list screens yet; that waits for a real list screen to be observed at the workplace.
+
+## Privacy
+
+ShareGuard-Solo runs entirely in your browser. It reads only the page signals it needs for detection, stores only your own settings on your device, and sends nothing anywhere.
+
+---
+
+<a id="japanese"></a>
+
+## 日本語
+
+ShareGuard-Solo は、共有して使う Loop ページや Copilot Pages を見守る拡張機能です。個人の場所（マイ ワークスペース、個人用コンテナ、自分の OneDrive）に置かれたページは、チーム全員が使っていても、持ち主の状況が変わると消えてしまいます。ShareGuard-Solo は「個人の保管場所 × チームと共有中」を見つけて持ち主に知らせ、共有ワークスペースへ移す後押しをします。
+
+## 概要
+
+Microsoft 365 では、Loop ページや会議メモの保存先は「誰が使うか」ではなく「どこで作られたか」で決まります。チャネル以外の会議の会議メモは、最初に開いた人の OneDrive に作られます（主催者とは限りません）。マイ ワークスペースのページや Copilot Pages は個人用コンテナに入ります。どれも見た目は普通の共有ページですが、実体は持ち主のアカウントに従うため、持ち主が異動・退職すると保持期間が静かに過ぎ、リンクごと消えてしまいます。
+
+ShareGuard-Solo は利用者側の対策です。ページが個人側に置かれたまま共有されていることをページ上で検出し、「このページには紛失のリスクがあります。チームの資産として残すには共有ワークスペースへの移動が必要です」と事実だけを伝えるバナーを出します。移動・複製・削除を勝手に行うことはありません。実行は常に対象ページの所有者のクリックです。
+
+状態は拡張側の台帳ではなく、ページ自身（タイトルの印、先頭の文言、権限）に集約します。再インストールしても印は残り、拡張を入れていないメンバーにも意味が通ります。
+
+## 機能
+
+- **紛失リスクのバナー** — 個人側に置かれたページが共有されているとき、リスクを事実として伝え、共有ワークスペースへの移動を案内します。
+- **会議メモの所有の明示** — 会議メモが誰の個人スペースにあるかを表示します。最初に開いただけで所有者になったメモも対象です。
+- **棚卸し（予定）** — 「個人所有のまま共有されているページ」の一覧を定期的に示し、各自が自分のリスク量を実感できるようにします。
+- **退職モード（予定）** — 異動・退職が決まったとき、棚卸しの一覧を順に処理するチェックリストとして使えます。
+- **複製フロー（予定）** — 会議メモ（.loop）など直接「移動」できないもののために、共有ワークスペースへの複製、コピー元への刻印（マスターでないことの明示）、コピー元のロックを支援します。
+- **組織設定の配布（予定）** — 組織依存の部分はハードコードせず、設定ファイルで配ります。ファイルのインポート、または URL からの取得（SSO の裏のサーバ向けにアクセストークン認証に対応）。標準の移動先リストには、自分の会議体・プロジェクトの格納先を足せます。
+- **診断モード** — 何をどの信号から検出したかをパネルに表示し、実機確認をスクリーンショット1枚で報告できます。
+- **100% ローカル、トラッキングなし** — 検出は自分のブラウザの中で完結します。収集も送信もしません。
+
+## 開発状況
+
+Step 1（0.1.0）: プロジェクト骨格、単体テスト付きの検出コア、フィクスチャ用アダプタ（`data-*` 属性で信号を持つ）、バナー／控えめ表示／診断パネルの UI、静的フィクスチャページを用意しました。実 Loop 用アダプタのセレクタは意図的にまだ書いていません。実機の診断から確定させるもので、推測では書きません。
+
+S4 棚卸しモック（0.3.0）: 検出コアがページの一覧をまとめて判定できるようになり、フィクスチャ用アダプタと UI で、一覧画面を模したページから棚卸しパネルを表示できるようになりました。紛失リスクのあるページを所有者情報つきで先に並べ、一覧は画面で見える情報だけから作ります。実 Loop 用アダプタの一覧読み取りはまだありません。職場で実際の一覧画面を確認してから実装します。
+
+## プライバシー
+
+ShareGuard-Solo はブラウザの中で完結します。検出に必要なページの信号だけを読み、設定は自分の端末の中にだけ保存し、外部へは何も送信しません。

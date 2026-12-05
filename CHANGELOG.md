@@ -1,0 +1,90 @@
+# Changelog
+
+All notable changes to ShareGuard-Solo are documented here.
+このプロジェクトの notable な変更はここに記録します。
+
+## [0.3.0] - 2026-12-05
+
+### English
+
+- Added the S4 inventory mock. The detection core gains `summarizeInventory`, which classifies a list of pages in one pass — reusing the per-page verdicts, ordering banner first, then subtle, then the rest — and reports counts of at-risk pages. The fixture adapter gains `readInventory`, which reads modelled list-screen rows (`[data-sg-page]` elements carrying the usual `data-*` signals plus a title), and the UI gains an inventory panel that lists at-risk pages with their kind and owner information, followed by the count of pages that need nothing. A new fixture (`fixtures/inventory.html`) models a list screen with six pages: 3 banner, 1 subtle, 2 clear. The diagnostics panel now also carries the inventory totals, so one screenshot shows both. The design constraints hold: the inventory is built only from what the list screen itself shows (no Graph), and nothing is stored on the extension side (stateless). The real Loop adapter does not read list screens yet — that waits until a real list screen is observed at the workplace. Fixture adapter 1.1; 50 tests.
+
+### 日本語
+
+- S4 棚卸しのモックを追加。検出コアに `summarizeInventory` を追加し、ページの一覧をまとめて判定できるようにした（個別ページの判定を再利用し、バナー→控えめ表示→問題なしの順に並べ、紛失リスク件数を数える）。フィクスチャ用アダプタに `readInventory` を追加し、一覧画面を模した行（`[data-sg-page]` 要素に通常の `data-*` 信号とタイトルを持たせたもの）を読み取る。UI には棚卸しパネルを追加し、紛失リスクのあるページを種別と所有者情報つきで並べ、問題ないページの件数を続けて示す。新しいフィクスチャ（`fixtures/inventory.html`）は6ページの一覧画面を模し、バナー3件・控えめ表示1件・問題なし2件。診断パネルにも棚卸しの合計を載せ、スクリーンショット1枚で両方を確認できる。設計の制約は維持：一覧は画面で見える情報だけから作り（Graph は使わない）、拡張側には何も保存しない（ステートレス）。実 Loop 用アダプタの一覧読み取りはまだない。職場で実際の一覧画面を確認してから実装する。フィクスチャ用アダプタ 1.1、テスト50件。
+
+## [0.2.4] - 2026-12-05
+
+### English
+
+- Corrected the sharing signal after a real-machine false positive: a freshly created, never-shared page showed the banner. Comparing an unshared page with a link-shared one on a real account showed their URL payloads are identical — "w.u" is the workspace's own content URL, present either way — and link sharing leaves no trace in the DOM at load (the share dialog is a cross-origin iframe). The adapter no longer treats "w.u" as sharing evidence (it is reported as workspaceContentUrl, diagnostics only); below a member count of 2 the shared signal is now "unknown" instead of a claim either way, so unshared pages stay silent. Consequence: on personal Loop, link-only sharing is undetectable and no longer raises the banner; the banner-positive case moves to the workplace-tenant round, where storage and sharing signals differ. Also fixed the diagnostics workspace name picking up the account button's "…のアカウント マネージャー" label. Adapter version 0.1.2; 42 tests.
+
+### 日本語
+
+- 実機の誤検出を受けて共有の信号を是正。作ったばかりの未共有ページにバナーが出たため、未共有ページとリンク共有済みページを実機で比べたところ、URL の中身は完全一致だった（`w.u` は共有の印ではなくワークスペース自体のコンテンツ URL で、どちらにも入っている）。リンク共有は読み込み時の画面にも痕跡が残らず、共有ダイアログは別ドメインの iframe で読めない。アダプタは `w.u` を共有の証拠として扱うのをやめ（診断専用の workspaceContentUrl として表示）、メンバー数2未満では shared を「不明」に倒すようにしたため、未共有ページではバナーが出なくなる。帰結として、個人用 Loop ではリンク共有だけのページは検出できず、バナーも出なくなる。バナーが出るケースの確認は、保管場所と共有の信号が異なる職場テナント側の回に移る。診断のワークスペース名がアカウントボタンの「…のアカウント マネージャー」を拾う問題も修正。アダプタ 0.1.2、テスト42件。
+
+## [0.2.3] - 2026-12-05
+
+### English
+
+- Fixed member-count detection against a real personal Loop page: the workspace member button there reads "1メンバーの招待と管理" (invite and manage members), not the toolbar form "1 人のメンバー" the adapter expected, so the count was never found and the storage signal stayed "unknown". The parser now accepts both Japanese forms. Also fixed the workspace-name heuristic swallowing names that start with "Share" (such as "ShareGuard検証用") and skipping the app chrome buttons (create / search / notifications / settings) and the account-initials button; an untitled page's title box no longer reports its own "タイトル" label as the title. Adapter version 0.1.1; 41 tests.
+
+### 日本語
+
+- 個人用 Loop の実ページに合わせてメンバー数の検出を修正。実ページのワークスペースのメンバーボタンは「1メンバーの招待と管理」という文言で、アダプタが想定していたツールバー形式「1 人のメンバー」は無かったため、数が取れず保管場所が「不明」のままだった。日本語の両形式に対応した。あわせて、ワークスペース名の推定が「Share」で始まる名前（「ShareGuard検証用」など）を共有ボタンと誤認して吞む問題、アプリ側のボタン（新規作成／検索／通知／設定）やアカウントのイニシャルボタンを拾う問題、無題ページでタイトル欄のラベル「タイトル」自体をタイトルとして返す問題を修正。アダプタ 0.1.1、テスト41件。
+
+## [0.2.2] - 2026-12-05
+
+### English
+
+- Fixed the read timing on real Loop pages: the content script read the page once at load, but Loop's toolbar (including the member-count button) can render seconds later, so the storage signal stayed "unknown" and nothing was shown. Evaluation now retries with backoff (about 19 seconds in total) until the adapter's DOM landmarks appear, re-renders from the latest read each time, and re-runs when the URL changes, so moving between Loop pages no longer needs a manual reload.
+
+### 日本語
+
+- 実 Loop ページでの読み取りタイミングを修正。コンテンツスクリプトは読み込み時に1回だけ読んでいたが、Loop のツールバー（メンバー数ボタン含む）は数秒遅れて描画されることがあり、保管場所の信号が「不明」のまま何も表示されなかった。アダプタの目印が現れるまで最大約19秒、間隔を空けて読み直し、その都度最新の読み取りで再描画するようにした。URL の変化でも再判定するので、Loop 内の画面遷移で F5 は不要になった。
+
+## [0.2.1] - 2026-12-05
+
+### English
+
+- Fixed the content-script host matching: the real personal Loop lives on `loop.cloud.microsoft`, but the manifest and the adapter selection only named `loop.cloud.microsoft.com`, so the extension never ran on Loop pages at all (no banner, no diagnostics panel). The manifest now matches `loop.cloud.microsoft` (the `.com` and `loop.microsoft.com` hosts are kept), and the adapter selection accepts the same hosts.
+
+### 日本語
+
+- コンテンツスクリプトのホスト指定を修正。個人用 Loop の実ドメインは `loop.cloud.microsoft` だが、マニフェストとアダプタ選択は `loop.cloud.microsoft.com` しか見ていなかったため、Loop のページで拡張が一切動いていなかった（バナーも診断パネルも出ない）。マニフェストに `loop.cloud.microsoft` を追加し（`.com` と `loop.microsoft.com` は併記）、アダプタ選択も同じホストを受け付けるようにした。
+
+## [0.2.0] - 2026-12-05
+
+### English
+
+- Real Loop adapter (personal-account profile), written from landmarks confirmed on a real personal Loop tenant: the page URL payload (`/p/<Base64url(JSON)>`) tells whether the page belongs to a workspace (`w`) and whether a share link exists (`w.u`); the member-count button ("N 人のメンバー" / "N member(s)") is the quantitative membership signal; pages outside any workspace are personal storage ("Ideas"), identified by the "ワークスペースに追加します" button.
+- Signal mapping: no workspace in the URL means personal storage; in a workspace, 2 or more members means shared storage, 1 or fewer means personal, and an unreadable member button stays "unknown" (the core then shows nothing). A share link (`w.u`) marks the page shared even when the member count is 1. The owner signal stays "unknown" on personal Loop.
+- Diagnostics raw values now include the URL decode summary, the member button's text and count, the add-to-workspace button's presence, the workspace name, and the page title. The share dialog (cross-origin iframe) is never read.
+- The content script now selects the real Loop adapter on the Loop hosts; fixtures keep using the fixture adapter.
+- Remaining adapter TODOs are the workplace-tenant differences only: "My workspace" (personal container) landmarks, Copilot Pages, and meeting notes.
+
+### 日本語
+
+- 実 Loop アダプタ（個人アカウント版プロファイル）を、個人用 Loop の実物で確認したランドマークから実装。ページ URL のペイロード（`/p/<Base64url(JSON)>`）でワークスペース所属（`w`）と共有リンクの有無（`w.u`）が分かり、メンバー数ボタン（「N 人のメンバー」/「N member(s)」）がメンバー数の定量シグナル。ワークスペース外のページは「ワークスペースに追加します」ボタンで識別できる個人領域（アイデア）。
+- 信号マッピング: URL にワークスペースが無ければ個人保管。ワークスペース内ではメンバー数 2 以上で共有保管、1 以下で個人保管、メンバー数ボタンが取れなければ「不明」（コアは何も出さない）。共有リンク（`w.u`）があればメンバー数が 1 でも共有中とする。所有者の信号は個人版では確定できないため「不明」のまま。
+- 診断の生値に、URL デコードの要約、メンバー数ボタンのテキストと数値、「ワークスペースに追加します」ボタンの有無、ワークスペース名、ページタイトルが入るようになった。共有ダイアログ（クロスオリジン iframe）は読まない。
+- コンテンツスクリプトは Loop のホストでは実アダプタを選ぶようになった。フィクスチャは従来どおりフィクスチャ用アダプタ。
+- アダプタに残る TODO は職場テナントとの差分のみ: 「マイ ワークスペース」（個人用コンテナ）のランドマーク、Copilot Pages、会議メモ。
+
+## [0.1.0] - 2026-12-05
+
+### English
+
+- Project skeleton (Step 1): manifest (MV3, `storage` permission only), content script, and a minimal options page with a diagnostics toggle.
+- Detection core: pure functions mapping page signals (surface, storage location, sharing state, owner) to a display decision — warning banner, subtle note, or nothing. When any needed signal is unknown, the decision is always "nothing".
+- Adapter layer: the fixture adapter reads signals from `data-*` attributes on static fixture pages. The real Loop adapter is a stub that reports everything as unknown; its selectors will be written from real-machine diagnostics, not guessed.
+- UI: a top banner in the extension's own DOM with the agreed loss-risk copy and two buttons (move — placeholder in this step; dismiss), a subtle note for meeting notes owned by someone else, and a diagnostics panel showing the verdict, the normalised signals, and the raw values.
+- Fixtures: three static pages (personal × shared, personal × unshared, shared workspace) for checking banner behaviour locally.
+
+### 日本語
+
+- プロジェクト骨格（Step 1）: manifest（MV3、権限は `storage` のみ）、コンテンツスクリプト、診断トグルだけを持つ最小のオプションページ。
+- 検出コア: ページの信号（表面の種別、保管場所、共有状態、所有者）から表示の判定（警告バナー／控えめな表示／何も出さない）を決める純粋関数。必要な信号が取れないときは必ず「何も出さない」。
+- アダプタ層: フィクスチャ用アダプタは静的フィクスチャページの `data-*` 属性から信号を読む。実 Loop 用アダプタは全信号を「不明」と返すスタブで、セレクタは実機の診断から確定させる（推測で書かない）。
+- UI: 拡張自身の DOM による上部バナー（合意済みの紛失リスク文言、ボタン2つ。移動はこのステップでは仮、閉じるは動作する）、他人が所有する会議メモ向けの控えめな表示、判定結果と信号の生値を出す診断パネル。
+- フィクスチャ: ローカルでバナーの挙動を確認するための静的ページ3枚（個人×共有中／個人×未共有／共有側）。

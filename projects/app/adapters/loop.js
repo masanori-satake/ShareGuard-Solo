@@ -1,0 +1,409 @@
+// Loop adapter (personal-account profile): reads signals from a real
+// Microsoft Loop page, based on the landmarks confirmed on a real personal
+// Loop tenant on 2026-12-05. This module is the ONLY place that knows what
+// a Loop page looks like (spec memo: DOM knowledge stays in one adapter).
+//
+// Landmarks (personal Loop, loop.cloud.microsoft):
+//   - Page URL: https://loop.cloud.microsoft/p/<Base64url(JSON)>
+//       decoded.w          present when the page belongs to a workspace;
+//                          decoded.w.t is the workspace id, and decoded.w.u
+//                          (a shared URL) is added once a share link exists.
+//       decoded.p.u        for pages outside any workspace ("Ideas"), this
+//                          points at my.microsoftpersonalcontent.com.
+//                          There is no "My workspace" wording in personal
+//                          Loop; the personal area is "アイデア" (Ideas).
+//   - A page outside any workspace has a toolbar button
+//     "ワークスペースに追加します" (the strongest identifier), no workspace
+//     name heading, and no member-count button.
+//   - A page inside a workspace has a workspace-name button (top-left),
+//     a "<N> 人のメンバー" / "<N> member(s)" button (the only quantitative
+//     membership signal; it can count the owner, so 1 does not prove the
+//     page is unshared — the w.u link check covers that case), a
+//     "共有場所" button, and a "共有" button.
+//   - The page title is the "タイトル" textbox value and matches
+//     document.title.
+//   - The share dialog lives in a cross-origin iframe: its contents are
+//     NOT readable from a content script and are never used for signals.
+//   - The "共有場所" flyout is in-page (heading "次の場所に共有"); it is
+//     read only when already open — this adapter never opens it.
+//
+// Remaining TODOs are the workplace-tenant differences only:
+//   - "マイ ワークスペース" / "My workspace" = the personal container
+//     (SharePoint Embedded) on work tenants; its URL/DOM landmarks.
+//   - Copilot Pages (the M365 Copilot app surface).
+//   - Meeting notes (.loop files, incl. who the owner is).
+(function (global) {
+  "use strict";
+
+  // ---------------------------------------------------------------------
+  // Base64url + UTF-8 decoding, self-contained (no atob/TextDecoder
+  // dependency, so the same code runs in the page and in vm-based tests).
+  // Any failure returns null; callers fall back to "unknown" signals.
+  // ---------------------------------------------------------------------
+
+  var B64_ALPHABET =
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+
+  function base64UrlToBytes(text) {
+    if (typeof text !== "string" || text.length === 0) return null;
+    var normalized = text.replace(/-/g, "+").replace(/_/g, "/");
+    if (!/^[A-Za-z0-9+/]*={0,2}$/.test(normalized)) return null;
+    while (normalized.length % 4 !== 0) normalized += "=";
+    var bytes = [];
+    var buffer = 0;
+    var bits = 0;
+    for (var i = 0; i < normalized.length; i++) {
+      var ch = normalized.charAt(i);
+      if (ch === "=") break;
+      var value = B64_ALPHABET.indexOf(ch);
+      if (value < 0) return null;
+      buffer = (buffer << 6) | value;
+      bits += 6;
+      if (bits >= 8) {
+        bits -= 8;
+        bytes.push((buffer >> bits) & 0xff);
+      }
+    }
+    return bytes;
+  }
+
+  function utf8Decode(bytes) {
+    var out = "";
+    var i = 0;
+    while (i < bytes.length) {
+      var b0 = bytes[i];
+      if (b0 < 0x80) {
+        out += String.fromCharCode(b0);
+        i += 1;
+      } else if (b0 >= 0xc2 && b0 <= 0xdf && i + 1 < bytes.length) {
+        out += String.fromCharCode(((b0 & 0x1f) << 6) | (bytes[i + 1] & 0x3f));
+        i += 2;
+      } else if (b0 >= 0xe0 && b0 <= 0xef && i + 2 < bytes.length) {
+        out += String.fromCharCode(
+          ((b0 & 0x0f) << 12) |
+            ((bytes[i + 1] & 0x3f) << 6) |
+            (bytes[i + 2] & 0x3f),
+        );
+        i += 3;
+      } else if (b0 >= 0xf0 && b0 <= 0xf4 && i + 3 < bytes.length) {
+        var cp =
+          ((b0 & 0x07) << 18) |
+          ((bytes[i + 1] & 0x3f) << 12) |
+          ((bytes[i + 2] & 0x3f) << 6) |
+          (bytes[i + 3] & 0x3f);
+        cp -= 0x10000;
+        out += String.fromCharCode(
+          0xd800 + (cp >> 10),
+          0xdc00 + (cp & 0x3ff),
+        );
+        i += 4;
+      } else {
+        // Invalid sequence: skip one byte rather than failing the page.
+        i += 1;
+      }
+    }
+    return out;
+  }
+
+  // Extract the path of a URL string without relying on the URL global.
+  function urlPath(url) {
+    if (typeof url !== "string") return "";
+    var rest = url;
+    var schemeEnd = rest.indexOf("://");
+    if (schemeEnd >= 0) {
+      var slash = rest.indexOf("/", schemeEnd + 3);
+      rest = slash >= 0 ? rest.slice(slash) : "/";
+    }
+    var end = rest.length;
+    var q = rest.indexOf("?");
+    if (q >= 0 && q < end) end = q;
+    var h = rest.indexOf("#");
+    if (h >= 0 && h < end) end = h;
+    return rest.slice(0, end);
+  }
+
+  // Decode the /p/<Base64url(JSON)> payload of a Loop page URL.
+  // Returns { ok: true, data } or { ok: false, data: null }.
+  function decodePageUrl(url) {
+    try {
+      var segments = urlPath(url).split("/");
+      var pIndex = segments.indexOf("p");
+      if (pIndex < 0 || pIndex + 1 >= segments.length) {
+        return { ok: false, data: null };
+      }
+      var bytes = base64UrlToBytes(segments[pIndex + 1]);
+      if (!bytes) return { ok: false, data: null };
+      var data = JSON.parse(utf8Decode(bytes));
+      if (!data || typeof data !== "object") return { ok: false, data: null };
+      return { ok: true, data: data };
+    } catch (e) {
+      return { ok: false, data: null };
+    }
+  }
+
+  function classifySurface(url) {
+    var path = urlPath(url);
+    if (path.indexOf("/p/") >= 0) return "loop-page";
+    if (path === "" || path === "/") return "loop-home";
+    return "unknown";
+  }
+
+  // ---------------------------------------------------------------------
+  // Member-count button parsing. The label is locale- and surface-
+  // dependent:
+  //   "3 人のメンバー" (ja, page toolbar) / "3 members" / "1 member" (en)
+  //   "1メンバーの招待と管理" (ja, workspace member button — confirmed on a
+  //   real personal Loop page, 2026-12-05; the toolbar form was absent
+  //   there, so both forms must parse)
+  // Returns a non-negative integer, or null when the text is not a
+  // member-count label.
+  // ---------------------------------------------------------------------
+
+  function parseMemberCount(text) {
+    if (typeof text !== "string") return null;
+    var ja = text.match(/([0-9]+)\s*人のメンバー/);
+    if (ja) return parseInt(ja[1], 10);
+    var jaManage = text.match(/([0-9]+)\s*メンバー/);
+    if (jaManage) return parseInt(jaManage[1], 10);
+    var en = text.match(/([0-9]+)\s*members?\b/i);
+    if (en) return parseInt(en[1], 10);
+    return null;
+  }
+
+  // ---------------------------------------------------------------------
+  // DOM helpers. Everything is guarded: a missing/foreign DOM must yield
+  // "unknown" signals, never an exception.
+  // ---------------------------------------------------------------------
+
+  function queryAll(doc, selector) {
+    try {
+      if (!doc || typeof doc.querySelectorAll !== "function") return [];
+      return Array.prototype.slice.call(doc.querySelectorAll(selector));
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function elementText(node) {
+    if (!node) return "";
+    var text = "";
+    if (typeof node.textContent === "string") text = node.textContent;
+    if (!text && typeof node.getAttribute === "function") {
+      text = node.getAttribute("aria-label") || "";
+    } else if (typeof node.getAttribute === "function") {
+      // Prefer the longer of visible text / aria-label: the member-count
+      // label can live in either, depending on the layout.
+      var aria = node.getAttribute("aria-label") || "";
+      if (aria.length > text.length) text = aria;
+    }
+    return text.replace(/\s+/g, " ").trim();
+  }
+
+  var ADD_TO_WORKSPACE_JA = "ワークスペースに追加します";
+
+  function isAddToWorkspaceLabel(text) {
+    return (
+      text.indexOf(ADD_TO_WORKSPACE_JA) >= 0 ||
+      /add to (a\s+)?workspace/i.test(text)
+    );
+  }
+
+  // Labels that sit in the toolbar / sidebar next to the workspace name
+  // and must not be mistaken for it. The generic entries were confirmed
+  // against a real personal Loop page (2026-12-05), where the first
+  // buttons in DOM order are the account, create, search and notification
+  // buttons — an earlier build reported the settings button
+  // ("設定その他") as the workspace name.
+  function isKnownToolbarLabel(text) {
+    if (!text) return true;
+    if (parseMemberCount(text) !== null) return true;
+    if (isAddToWorkspaceLabel(text)) return true;
+    if (text.indexOf("共有") === 0) return true; // 共有 / 共有場所 / 共有する …
+    // "Share" as a standalone word only: a prefix match would also
+    // swallow workspace names like "ShareGuard検証用" (a real one).
+    if (/^shares?$/i.test(text) || /^shared?\s/i.test(text)) return true;
+    if (text.indexOf("新規作成") === 0) return true;
+    if (text.indexOf("新しいページ") === 0) return true;
+    if (text.indexOf("検索") === 0) return true;
+    if (text.indexOf("通知") >= 0) return true; // 0 件の未読通知 …
+    if (text.indexOf("新着順") === 0) return true;
+    if (text === "アイデア" || text === "ワークスペース") return true;
+    if (text.indexOf("作業の開始") === 0) return true;
+    if (text.indexOf("設定") === 0) return true; // 設定その他 …
+    if (text.indexOf("アカウント") >= 0) return true; // …のアカウント マネージャー
+    return false;
+  }
+
+  function findWorkspaceName(buttons) {
+    for (var i = 0; i < buttons.length; i++) {
+      var text = elementText(buttons[i]);
+      // Very short labels are the account-initials button ("MS"), not a
+      // workspace name.
+      if (!text || text.length < 3 || text.length > 60) continue;
+      if (isKnownToolbarLabel(text)) continue;
+      return text;
+    }
+    return null;
+  }
+
+  function findPageTitle(doc) {
+    var boxes = queryAll(doc, '[role="textbox"]');
+    for (var i = 0; i < boxes.length; i++) {
+      var label =
+        typeof boxes[i].getAttribute === "function"
+          ? boxes[i].getAttribute("aria-label") || ""
+          : "";
+      if (label === "タイトル" || /^title$/i.test(label)) {
+        var value =
+          typeof boxes[i].value === "string"
+            ? boxes[i].value
+            : elementText(boxes[i]);
+        // An untitled page leaves the box empty; elementText then falls
+        // back to the aria-label itself, which is not a title.
+        if (value && value !== label) return value;
+      }
+    }
+    return typeof doc.title === "string" && doc.title ? doc.title : null;
+  }
+
+  // The "共有場所" flyout, read only when it is already open. Returns the
+  // shared-location labels, or null when the flyout is not open.
+  function readSharedLocations(doc) {
+    var headings = queryAll(
+      doc,
+      'h1, h2, h3, h4, h5, h6, [role="heading"]',
+    );
+    var heading = null;
+    for (var i = 0; i < headings.length; i++) {
+      if (elementText(headings[i]) === "次の場所に共有") {
+        heading = headings[i];
+        break;
+      }
+    }
+    if (!heading) return null;
+    var node = heading;
+    for (var depth = 0; depth < 4 && node; depth++) {
+      node = node.parentNode;
+      if (!node || typeof node.querySelectorAll !== "function") continue;
+      var items = Array.prototype.slice.call(
+        node.querySelectorAll('li, [role="listitem"]'),
+      );
+      if (items.length > 0) {
+        var texts = [];
+        for (var j = 0; j < items.length && texts.length < 20; j++) {
+          var t = elementText(items[j]);
+          if (t) texts.push(t);
+        }
+        return texts;
+      }
+    }
+    return [];
+  }
+
+  // ---------------------------------------------------------------------
+  // Signal assembly (personal profile, as verified on a real account,
+  // 2026-12-05):
+  //   storage: no "w" -> personal. With "w": member count >= 2 -> shared,
+  //            <= 1 -> personal, button unreadable -> unknown.
+  //   shared:  member count >= 2 -> true. Otherwise "unknown": sharing a
+  //            page by link leaves no trace in the page URL (a
+  //            link-shared page's payload is identical to an unshared
+  //            one's, and "w.u" is simply the workspace's own content
+  //            URL) or in the DOM at load, and the share dialog is a
+  //            cross-origin iframe — so link-only sharing cannot be
+  //            told apart from unshared, and is not claimed either way.
+  //   owner:   cannot be determined on personal Loop -> always "unknown".
+  // ---------------------------------------------------------------------
+
+  function readSignals(doc) {
+    var url =
+      (doc && doc.location && doc.location.href) ||
+      (doc && doc.URL) ||
+      "";
+    var surface = classifySurface(url);
+    var decoded = decodePageUrl(url);
+    var data = decoded.ok ? decoded.data : null;
+
+    var hasWorkspace = data ? !!data.w : null;
+    // "w.u" is the workspace's own content URL (on the personal content
+    // host), present on shared and unshared pages alike. It is kept in
+    // the raw signals for diagnostics only; it is NOT sharing evidence.
+    var workspaceContentUrl = !!(
+      data &&
+      data.w &&
+      typeof data.w.u === "string" &&
+      data.w.u.length > 0
+    );
+    var personalContentUrl = !!(
+      data &&
+      data.p &&
+      typeof data.p.u === "string" &&
+      data.p.u.indexOf("microsoftpersonalcontent.com") >= 0
+    );
+
+    var buttons = queryAll(doc, "button");
+    var memberButtonText = null;
+    var memberCount = null;
+    var addToWorkspace = false;
+    for (var i = 0; i < buttons.length; i++) {
+      var text = elementText(buttons[i]);
+      if (!text) continue;
+      if (isAddToWorkspaceLabel(text)) addToWorkspace = true;
+      var count = parseMemberCount(text);
+      if (count !== null && memberCount === null) {
+        memberCount = count;
+        memberButtonText = text;
+      }
+    }
+
+    var storage = "unknown";
+    var shared = "unknown";
+    if (data) {
+      if (!hasWorkspace) {
+        storage = "personal";
+      } else if (memberCount === null) {
+        storage = "unknown";
+      } else {
+        storage = memberCount >= 2 ? "shared" : "personal";
+      }
+      // The only positive sharing evidence available on personal Loop
+      // is a member count of 2 or more. Below that, link sharing is
+      // undetectable, so the signal stays "unknown" rather than
+      // claiming the page is unshared.
+      if (memberCount !== null && memberCount >= 2) shared = true;
+    }
+
+    var signals = {
+      surface: surface,
+      storage: storage,
+      shared: shared,
+      owner: "unknown",
+      ownerName: null,
+    };
+    var raw = {
+      urlDecoded: decoded.ok,
+      hasWorkspace: hasWorkspace,
+      workspaceContentUrl: workspaceContentUrl,
+      personalContentUrl: personalContentUrl,
+      memberButtonText: memberButtonText,
+      memberCount: memberCount,
+      addToWorkspaceButton: addToWorkspace,
+      workspaceName: hasWorkspace ? findWorkspaceName(buttons) : null,
+      pageTitle: findPageTitle(doc),
+      sharedLocations: readSharedLocations(doc),
+    };
+    return { signals: signals, raw: raw };
+  }
+
+  global.ShareGuardAdapters = global.ShareGuardAdapters || {};
+  global.ShareGuardAdapters.loop = {
+    name: "loop-personal",
+    version: "0.1.2",
+    readSignals: readSignals,
+    internals: {
+      decodePageUrl: decodePageUrl,
+      parseMemberCount: parseMemberCount,
+      classifySurface: classifySurface,
+    },
+  };
+})(typeof globalThis !== "undefined" ? globalThis : this);

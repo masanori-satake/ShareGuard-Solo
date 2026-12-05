@@ -1,0 +1,352 @@
+// Tests for the real Loop adapter, personal-account profile
+// (projects/app/adapters/loop.js). DOM access goes through
+// querySelectorAll / textContent / getAttribute, so a stub document is a
+// plain object. All ids in the URLs below are dummy values.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import vm from "node:vm";
+
+function loadScripts(files) {
+  const ctx = vm.createContext({});
+  for (const file of files) {
+    const source = readFileSync(new URL(file, import.meta.url), "utf8");
+    vm.runInContext(source, ctx);
+  }
+  return ctx;
+}
+
+const ctx = loadScripts(["../projects/app/adapters/loop.js"]);
+const loop = ctx.ShareGuardAdapters.loop;
+const { decodePageUrl, parseMemberCount, classifySurface } = loop.internals;
+
+function pageUrl(payload) {
+  const encoded = Buffer.from(JSON.stringify(payload), "utf8").toString(
+    "base64url",
+  );
+  return "https://loop.cloud.microsoft/p/" + encoded;
+}
+
+function btn(text, ariaLabel) {
+  return {
+    textContent: text,
+    getAttribute(name) {
+      return name === "aria-label" ? (ariaLabel ?? null) : null;
+    },
+  };
+}
+
+function stubDoc({ url = "", title = "", buttons = [], headings = [] } = {}) {
+  return {
+    location: { href: url },
+    URL: url,
+    title,
+    querySelectorAll(selector) {
+      if (selector === "button") return buttons;
+      if (selector === '[role="textbox"]') return [];
+      if (selector.includes("h1")) return headings;
+      return [];
+    },
+  };
+}
+
+// Payload shapes as decoded from real personal Loop URLs (2026-12-05).
+// Issuing a share link does not change the payload at all, so the LINKED
+// fixture differs from the plain one only in its dummy ids — that
+// indistinguishability is the verified behaviour under test.
+const WORKSPACE_PAGE = {
+  w: { u: "https://home.microsoftpersonalcontent.com/ws-dummy", r: false },
+  p: { u: "https://home.microsoftpersonalcontent.com/page-dummy", r: false },
+  i: { i: "page-dummy-0001" },
+};
+const WORKSPACE_PAGE_LINKED = {
+  w: { u: "https://home.microsoftpersonalcontent.com/ws-dummy", r: false },
+  p: { u: "https://home.microsoftpersonalcontent.com/page-dummy", r: false },
+  i: { i: "page-dummy-0001" },
+};
+const IDEAS_PAGE = {
+  p: { u: "https://my.microsoftpersonalcontent.com/personal/person-dummy" },
+};
+
+// --- decodePageUrl --------------------------------------------------------
+
+test("decodePageUrl decodes a workspace page payload", () => {
+  const { ok, data } = decodePageUrl(pageUrl(WORKSPACE_PAGE));
+  assert.equal(ok, true);
+  assert.match(data.w.u, /microsoftpersonalcontent\.com/);
+  assert.equal(data.w.r, false);
+});
+
+test("decodePageUrl decodes an Ideas page payload", () => {
+  const { ok, data } = decodePageUrl(pageUrl(IDEAS_PAGE));
+  assert.equal(ok, true);
+  assert.equal(data.w, undefined);
+  assert.match(data.p.u, /microsoftpersonalcontent\.com/);
+});
+
+test("decodePageUrl fails soft on a non-base64 payload", () => {
+  const { ok, data } = decodePageUrl(
+    "https://loop.cloud.microsoft/p/!!!not-base64!!!",
+  );
+  assert.equal(ok, false);
+  assert.equal(data, null);
+});
+
+test("decodePageUrl fails soft on base64 that is not JSON", () => {
+  const encoded = Buffer.from("hello world", "utf8").toString("base64url");
+  const { ok } = decodePageUrl("https://loop.cloud.microsoft/p/" + encoded);
+  assert.equal(ok, false);
+});
+
+test("decodePageUrl fails soft without a /p/ segment", () => {
+  assert.equal(decodePageUrl("https://loop.cloud.microsoft/").ok, false);
+  assert.equal(decodePageUrl("").ok, false);
+  assert.equal(decodePageUrl(null).ok, false);
+});
+
+// --- parseMemberCount -----------------------------------------------------
+
+test("parseMemberCount parses Japanese labels", () => {
+  assert.equal(parseMemberCount("0 人のメンバー"), 0);
+  assert.equal(parseMemberCount("1 人のメンバー"), 1);
+  assert.equal(parseMemberCount("12 人のメンバー"), 12);
+});
+
+test("parseMemberCount parses the workspace invite/manage label", () => {
+  // Confirmed on a real personal Loop page (2026-12-05): the workspace
+  // member button reads "Nメンバーの招待と管理", not "N 人のメンバー".
+  assert.equal(parseMemberCount("1メンバーの招待と管理"), 1);
+  assert.equal(parseMemberCount("3メンバーの招待と管理"), 3);
+  assert.equal(parseMemberCount("メンバーの招待と管理"), null);
+});
+
+test("parseMemberCount parses English labels", () => {
+  assert.equal(parseMemberCount("1 member"), 1);
+  assert.equal(parseMemberCount("2 members"), 2);
+  assert.equal(parseMemberCount("5 Members"), 5);
+});
+
+test("parseMemberCount returns null for other labels", () => {
+  assert.equal(parseMemberCount("共有"), null);
+  assert.equal(parseMemberCount("メンバー"), null);
+  assert.equal(parseMemberCount(""), null);
+  assert.equal(parseMemberCount(null), null);
+});
+
+// --- classifySurface ------------------------------------------------------
+
+test("classifySurface distinguishes page, home, and other", () => {
+  assert.equal(classifySurface(pageUrl(WORKSPACE_PAGE)), "loop-page");
+  assert.equal(classifySurface("https://loop.cloud.microsoft/"), "loop-home");
+  assert.equal(classifySurface("https://loop.cloud.microsoft/other"), "unknown");
+});
+
+// --- readSignals ----------------------------------------------------------
+
+test("workspace page, owner only -> personal, shared unknown", () => {
+  const { signals, raw } = loop.readSignals(
+    stubDoc({
+      url: pageUrl(WORKSPACE_PAGE),
+      title: "週次メモ",
+      buttons: [
+        btn("プロジェクトX"),
+        btn("1 人のメンバー"),
+        btn("共有場所"),
+        btn("共有"),
+      ],
+    }),
+  );
+  assert.deepEqual(JSON.parse(JSON.stringify(signals)), {
+    surface: "loop-page",
+    storage: "personal",
+    // Link sharing is undetectable on personal Loop, so a member count
+    // of 1 cannot prove the page is unshared.
+    shared: "unknown",
+    owner: "unknown",
+    ownerName: null,
+  });
+  assert.equal(raw.memberCount, 1);
+  assert.equal(raw.memberButtonText, "1 人のメンバー");
+  assert.equal(raw.hasWorkspace, true);
+  assert.equal(raw.workspaceContentUrl, true);
+  assert.equal(raw.workspaceName, "プロジェクトX");
+  assert.equal(raw.pageTitle, "週次メモ");
+  assert.equal(raw.addToWorkspaceButton, false);
+});
+
+test("workspace page, link-shared only -> shared stays unknown", () => {
+  // The payload of a link-shared page is identical to an unshared one
+  // (verified on a real account, 2026-12-05), so the adapter must not
+  // claim the page is shared.
+  const { signals, raw } = loop.readSignals(
+    stubDoc({
+      url: pageUrl(WORKSPACE_PAGE_LINKED),
+      buttons: [btn("プロジェクトX"), btn("1 人のメンバー"), btn("共有")],
+    }),
+  );
+  assert.equal(signals.storage, "personal");
+  assert.equal(signals.shared, "unknown");
+  assert.equal(raw.workspaceContentUrl, true);
+});
+
+test("real page shape: invite/manage member button on a linked page", () => {
+  // Button set captured from a real personal Loop page (2026-12-05): the
+  // member signal is the sidebar's "1メンバーの招待と管理", surrounded by
+  // the app chrome buttons that must not be mistaken for the workspace
+  // name. The page had a share link issued, but that is not detectable,
+  // so shared stays "unknown".
+  const { signals, raw } = loop.readSignals(
+    stubDoc({
+      url: pageUrl(WORKSPACE_PAGE_LINKED),
+      buttons: [
+        btn("MS"),
+        btn("新規作成"),
+        btn("検索"),
+        btn("0 件の未読通知通知"),
+        btn("ShareGuard検証用"),
+        btn("1メンバーの招待と管理"),
+        btn("共有"),
+      ],
+    }),
+  );
+  assert.equal(raw.memberCount, 1);
+  assert.equal(raw.memberButtonText, "1メンバーの招待と管理");
+  assert.equal(raw.workspaceName, "ShareGuard検証用");
+  assert.equal(signals.storage, "personal");
+  assert.equal(signals.shared, "unknown");
+});
+
+test("workspace page with 2+ members -> shared storage", () => {
+  const { signals } = loop.readSignals(
+    stubDoc({
+      url: pageUrl(WORKSPACE_PAGE),
+      buttons: [btn("プロジェクトX"), btn("3 人のメンバー"), btn("共有")],
+    }),
+  );
+  assert.equal(signals.storage, "shared");
+  assert.equal(signals.shared, true);
+});
+
+test("workspace page with an English member label -> shared storage", () => {
+  const { signals, raw } = loop.readSignals(
+    stubDoc({
+      url: pageUrl(WORKSPACE_PAGE),
+      buttons: [btn("Project X"), btn("2 members"), btn("Share")],
+    }),
+  );
+  assert.equal(signals.storage, "shared");
+  assert.equal(raw.memberCount, 2);
+  assert.equal(raw.workspaceName, "Project X");
+});
+
+test("workspace page without the member button -> storage unknown", () => {
+  const { signals, raw } = loop.readSignals(
+    stubDoc({
+      url: pageUrl(WORKSPACE_PAGE),
+      buttons: [btn("プロジェクトX"), btn("共有")],
+    }),
+  );
+  assert.equal(signals.storage, "unknown");
+  assert.equal(signals.shared, "unknown");
+  assert.equal(raw.memberCount, null);
+  assert.equal(raw.memberButtonText, null);
+});
+
+test("Ideas page -> personal, shared unknown, add-to-workspace present", () => {
+  const { signals, raw } = loop.readSignals(
+    stubDoc({
+      url: pageUrl(IDEAS_PAGE),
+      title: "下書きメモ",
+      buttons: [btn("ワークスペースに追加します"), btn("共有")],
+    }),
+  );
+  assert.equal(signals.surface, "loop-page");
+  assert.equal(signals.storage, "personal");
+  assert.equal(signals.shared, "unknown");
+  assert.equal(raw.hasWorkspace, false);
+  assert.equal(raw.personalContentUrl, true);
+  assert.equal(raw.addToWorkspaceButton, true);
+  assert.equal(raw.workspaceName, null);
+});
+
+test("undecodable page URL -> signals unknown, no throw", () => {
+  const { signals, raw } = loop.readSignals(
+    stubDoc({
+      url: "https://loop.cloud.microsoft/p/!!!broken!!!",
+      buttons: [btn("共有")],
+    }),
+  );
+  assert.equal(signals.surface, "loop-page");
+  assert.equal(signals.storage, "unknown");
+  assert.equal(signals.shared, "unknown");
+  assert.equal(raw.urlDecoded, false);
+  assert.equal(raw.hasWorkspace, null);
+});
+
+test("Loop home -> surface loop-home only", () => {
+  const { signals } = loop.readSignals(
+    stubDoc({ url: "https://loop.cloud.microsoft/", buttons: [] }),
+  );
+  assert.equal(signals.surface, "loop-home");
+  assert.equal(signals.storage, "unknown");
+});
+
+test("adapter identity is the personal profile", () => {
+  assert.equal(loop.name, "loop-personal");
+  assert.equal(loop.version, "0.1.2");
+});
+
+// --- integration with the core --------------------------------------------
+
+test("core integration: personal page shared with members -> banner", () => {
+  const full = loadScripts([
+    "../projects/app/core.js",
+    "../projects/app/adapters/loop.js",
+  ]);
+  const adapter = full.ShareGuardAdapters.loop;
+  const { signals } = adapter.readSignals(
+    stubDoc({
+      url: pageUrl(IDEAS_PAGE),
+      buttons: [
+        btn("2 人のメンバー"),
+        btn("ワークスペースに追加します"),
+        btn("共有"),
+      ],
+    }),
+  );
+  const verdict = full.ShareGuardCore.decide(signals);
+  assert.equal(verdict.action, "banner");
+  assert.equal(verdict.kind, "personal-shared");
+});
+
+test("core integration: workspace page, link-shared only -> silence", () => {
+  const full = loadScripts([
+    "../projects/app/core.js",
+    "../projects/app/adapters/loop.js",
+  ]);
+  const adapter = full.ShareGuardAdapters.loop;
+  const { signals } = adapter.readSignals(
+    stubDoc({
+      url: pageUrl(WORKSPACE_PAGE_LINKED),
+      buttons: [btn("プロジェクトX"), btn("1メンバーの招待と管理"), btn("共有")],
+    }),
+  );
+  const verdict = full.ShareGuardCore.decide(signals);
+  assert.equal(verdict.action, "none");
+});
+
+test("core integration: owner-only workspace page -> silence", () => {
+  const full = loadScripts([
+    "../projects/app/core.js",
+    "../projects/app/adapters/loop.js",
+  ]);
+  const adapter = full.ShareGuardAdapters.loop;
+  const { signals } = adapter.readSignals(
+    stubDoc({
+      url: pageUrl(WORKSPACE_PAGE),
+      buttons: [btn("プロジェクトX"), btn("1 人のメンバー"), btn("共有")],
+    }),
+  );
+  const verdict = full.ShareGuardCore.decide(signals);
+  assert.equal(verdict.action, "none");
+});
