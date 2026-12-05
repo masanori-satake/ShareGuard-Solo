@@ -58,6 +58,19 @@
       select {
         padding: 4px 6px;
       }
+      textarea {
+        font: inherit;
+        padding: 4px 6px;
+      }
+      .draft-row {
+        display: flex;
+        gap: 8px;
+        align-items: baseline;
+        margin: 6px 0;
+      }
+      .draft-row input {
+        flex: 1;
+      }
       .wide {
         width: 100%;
         box-sizing: border-box;
@@ -199,6 +212,65 @@
       <button id="add-btn" type="button">移動先を追加</button>
       <span class="error" id="add-error"></span>
     </div>
+
+    <h2>配布用設定を作る（管理者向け）</h2>
+    <p class="note">
+      組織設定の JSON
+      を手書きせずに作るための画面です。ここで作ったファイルを、メンバーの端末で上の「ファイルから読み込む」から取り込むか、URL
+      で配布します。下書きはこの端末に自動で保存されます。移動先の
+      id
+      は自動で付けます。配布済みのファイルを読み込んで編集を続けると id
+      が維持され、メンバー側の「非表示」の設定が引き継がれます。検証は取り込み側と共通で、ここで作れたファイルはそのまま取り込めます。
+    </p>
+
+    <h3>移動先</h3>
+    <div id="draft-dest-list"></div>
+    <div class="field">
+      <button id="draft-dest-add" type="button">移動先の行を追加</button>
+    </div>
+
+    <div class="field">
+      <label for="draft-stamp">刻印文言（コピー元に残す注意書き）</label><br />
+      <textarea id="draft-stamp" class="wide" rows="3"></textarea>
+    </div>
+    <div class="field">
+      <label for="draft-guideline">ガイドラインの URL（https）</label><br />
+      <input type="url" id="draft-guideline" class="wide" />
+    </div>
+    <div class="field">
+      対象画面:
+      <label class="row" style="display: inline-flex">
+        <input type="checkbox" id="draft-surface-loop" /> Loop
+      </label>
+      <label class="row" style="display: inline-flex">
+        <input type="checkbox" id="draft-surface-copilot" /> Copilot Pages
+      </label>
+      <label class="row" style="display: inline-flex">
+        <input type="checkbox" id="draft-surface-teams" /> Teams
+      </label>
+      <span class="note">全部オンのときは項目ごと省略します。</span>
+    </div>
+    <div class="field">
+      <label for="draft-strength">バナーの強さ</label>
+      <select id="draft-strength">
+        <option value="standard">標準</option>
+        <option value="quiet">控えめ</option>
+      </select>
+    </div>
+    <div class="field">
+      <button id="draft-download" type="button">JSON をダウンロード</button>
+      <button id="draft-apply" type="button">
+        この内容を自分の組織設定として取り込む
+      </button>
+      <button id="draft-clear" type="button">下書きを消す</button>
+    </div>
+    <div class="field">
+      <label for="draft-import-file"
+        >配布済みのファイルから読み込んで編集を続ける（JSON）</label
+      ><br />
+      <input type="file" id="draft-import-file" accept=".json,application/json" />
+    </div>
+    <p class="note" id="draft-result"></p>
 
     <script src="settings.js"></script>
     <script src="options.js"></script>

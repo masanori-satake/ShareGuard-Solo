@@ -352,6 +352,123 @@
     return now - orgState.fetchedAt >= FETCH_INTERVAL_MS;
   }
 
+  // ---- Authoring (the creation side of org settings) -----------------
+  // The options page has an authoring mode where an administrator builds
+  // the distributed settings with a form instead of hand-writing JSON.
+  // The draft is kept in raw form values; conversion to distributable
+  // settings goes through validateOrgSettings itself, so what the form
+  // produces is exactly what the import side accepts — one validator,
+  // no second implementation to drift.
+
+  // A fresh destination id, unique against the ids already in use.
+  // Ids must stay stable across redistributions of the same settings
+  // file: members' hidden choices are keyed by id.
+  function newDestinationId(existingIds, now) {
+    var base = "d-" + Number(now).toString(36);
+    var taken = new Set(existingIds || []);
+    if (!taken.has(base)) return base;
+    var n = 2;
+    while (taken.has(base + "-" + n)) n += 1;
+    return base + "-" + n;
+  }
+
+  // Coerce a stored draft into the known shape. Drafts hold raw form
+  // values, so entries that would not validate yet (a half-typed URL)
+  // are kept as-is; validation happens at conversion time.
+  function normalizeDraft(raw) {
+    var draft = {
+      destinations: [],
+      stampTemplate: "",
+      guidelineUrl: "",
+      surfaces: { loop: true, copilot: true, teams: true },
+      bannerStrength: "standard",
+    };
+    if (!isPlainObject(raw)) return draft;
+    if (Array.isArray(raw.destinations)) {
+      raw.destinations.forEach(function (item) {
+        if (!isPlainObject(item)) return;
+        draft.destinations.push({
+          id: typeof item.id === "string" ? item.id : "",
+          name: typeof item.name === "string" ? item.name : "",
+          url: typeof item.url === "string" ? item.url : "",
+        });
+      });
+    }
+    if (typeof raw.stampTemplate === "string") {
+      draft.stampTemplate = raw.stampTemplate;
+    }
+    if (typeof raw.guidelineUrl === "string") {
+      draft.guidelineUrl = raw.guidelineUrl;
+    }
+    if (isPlainObject(raw.surfaces)) {
+      ["loop", "copilot", "teams"].forEach(function (key) {
+        if (typeof raw.surfaces[key] === "boolean") {
+          draft.surfaces[key] = raw.surfaces[key];
+        }
+      });
+    }
+    if (raw.bannerStrength === "quiet" || raw.bannerStrength === "standard") {
+      draft.bannerStrength = raw.bannerStrength;
+    }
+    return draft;
+  }
+
+  // Build an editable draft from validated org settings (used when an
+  // admin loads a distributed file and keeps editing it, so the ids —
+  // and the members' hidden choices keyed by them — survive).
+  function draftFromOrgSettings(settings) {
+    var draft = normalizeDraft(null);
+    if (!isPlainObject(settings)) return draft;
+    if (Array.isArray(settings.destinations)) {
+      draft.destinations = settings.destinations.map(function (d) {
+        return { id: d.id, name: d.name, url: d.url };
+      });
+    }
+    if (typeof settings.stampTemplate === "string") {
+      draft.stampTemplate = settings.stampTemplate;
+    }
+    if (typeof settings.guidelineUrl === "string") {
+      draft.guidelineUrl = settings.guidelineUrl;
+    }
+    if (isPlainObject(settings.surfaces)) {
+      ["loop", "copilot", "teams"].forEach(function (key) {
+        if (typeof settings.surfaces[key] === "boolean") {
+          draft.surfaces[key] = settings.surfaces[key];
+        }
+      });
+    }
+    if (settings.bannerStrength === "quiet") {
+      draft.bannerStrength = "quiet";
+    }
+    return draft;
+  }
+
+  // Convert a draft into distributable org settings. Only fields the
+  // admin actually set are emitted; validation is validateOrgSettings
+  // itself, and `dropped` names anything the form produced that the
+  // distribution schema rejects (the UI shows these before download).
+  function draftToOrgSettings(draft) {
+    var d = normalizeDraft(draft);
+    var raw = {};
+    var filled = d.destinations.filter(function (item) {
+      return item.name.trim() !== "" || item.url.trim() !== "";
+    });
+    if (filled.length > 0) raw.destinations = filled;
+    if (d.stampTemplate.trim() !== "") raw.stampTemplate = d.stampTemplate;
+    if (d.guidelineUrl.trim() !== "") raw.guidelineUrl = d.guidelineUrl;
+    var surfacesAllOn =
+      d.surfaces.loop && d.surfaces.copilot && d.surfaces.teams;
+    if (!surfacesAllOn) {
+      raw.surfaces = {
+        loop: !!d.surfaces.loop,
+        copilot: !!d.surfaces.copilot,
+        teams: !!d.surfaces.teams,
+      };
+    }
+    if (d.bannerStrength === "quiet") raw.bannerStrength = "quiet";
+    return validateOrgSettings(raw);
+  }
+
   global.ShareGuardSettings = {
     FORMAT_VERSION: FORMAT_VERSION,
     FETCH_INTERVAL_MS: FETCH_INTERVAL_MS,
@@ -370,5 +487,9 @@
     applyFetchSuccess: applyFetchSuccess,
     applyFetchFailure: applyFetchFailure,
     isStale: isStale,
+    newDestinationId: newDestinationId,
+    normalizeDraft: normalizeDraft,
+    draftFromOrgSettings: draftFromOrgSettings,
+    draftToOrgSettings: draftToOrgSettings,
   };
 })(typeof window !== "undefined" ? window : globalThis);

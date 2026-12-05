@@ -1,6 +1,9 @@
 // ShareGuard-Solo background service worker: owns the org-settings URL
 // fetch pipeline (the options page only edits records and asks the
 // worker to refetch, so the fetch logic lives in exactly one place).
+// It also gives the toolbar icon its one job: the extension has no
+// popup — the banner is the on-page UI — so clicking the icon opens
+// the options page, which is where everything is configured.
 //
 // - On install/startup it registers an hourly alarm; when the alarm
 //   fires (or the worker starts) and the stored URL source is stale
@@ -154,4 +157,8 @@ chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
     return true;
   }
   return false;
+});
+
+chrome.action.onClicked.addListener(function () {
+  chrome.runtime.openOptionsPage();
 });
