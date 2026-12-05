@@ -92,7 +92,8 @@
   // the banner would sit; the close button dismisses it.
   function kindLabel(item) {
     if (item.kind === "personal-shared") return "個人スペース × 共有中";
-    if (item.kind === "meeting-note-self") return "会議メモ（自分の個人スペース）";
+    if (item.kind === "meeting-note-self")
+      return "会議メモ（自分の個人スペース）";
     if (item.kind === "meeting-note-other") {
       return (
         "会議メモ（" +

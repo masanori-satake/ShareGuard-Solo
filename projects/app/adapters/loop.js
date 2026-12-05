@@ -92,10 +92,7 @@
           ((bytes[i + 2] & 0x3f) << 6) |
           (bytes[i + 3] & 0x3f);
         cp -= 0x10000;
-        out += String.fromCharCode(
-          0xd800 + (cp >> 10),
-          0xdc00 + (cp & 0x3ff),
-        );
+        out += String.fromCharCode(0xd800 + (cp >> 10), 0xdc00 + (cp & 0x3ff));
         i += 4;
       } else {
         // Invalid sequence: skip one byte rather than failing the page.
@@ -269,10 +266,7 @@
   // The "共有場所" flyout, read only when it is already open. Returns the
   // shared-location labels, or null when the flyout is not open.
   function readSharedLocations(doc) {
-    var headings = queryAll(
-      doc,
-      'h1, h2, h3, h4, h5, h6, [role="heading"]',
-    );
+    var headings = queryAll(doc, 'h1, h2, h3, h4, h5, h6, [role="heading"]');
     var heading = null;
     for (var i = 0; i < headings.length; i++) {
       if (elementText(headings[i]) === "次の場所に共有") {
@@ -317,9 +311,7 @@
 
   function readSignals(doc) {
     var url =
-      (doc && doc.location && doc.location.href) ||
-      (doc && doc.URL) ||
-      "";
+      (doc && doc.location && doc.location.href) || (doc && doc.URL) || "";
     var surface = classifySurface(url);
     var decoded = decodePageUrl(url);
     var data = decoded.ok ? decoded.data : null;

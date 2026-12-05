@@ -138,7 +138,10 @@ test("parseMemberCount returns null for other labels", () => {
 test("classifySurface distinguishes page, home, and other", () => {
   assert.equal(classifySurface(pageUrl(WORKSPACE_PAGE)), "loop-page");
   assert.equal(classifySurface("https://loop.cloud.microsoft/"), "loop-home");
-  assert.equal(classifySurface("https://loop.cloud.microsoft/other"), "unknown");
+  assert.equal(
+    classifySurface("https://loop.cloud.microsoft/other"),
+    "unknown",
+  );
 });
 
 // --- readSignals ----------------------------------------------------------
@@ -328,7 +331,11 @@ test("core integration: workspace page, link-shared only -> silence", () => {
   const { signals } = adapter.readSignals(
     stubDoc({
       url: pageUrl(WORKSPACE_PAGE_LINKED),
-      buttons: [btn("プロジェクトX"), btn("1メンバーの招待と管理"), btn("共有")],
+      buttons: [
+        btn("プロジェクトX"),
+        btn("1メンバーの招待と管理"),
+        btn("共有"),
+      ],
     }),
   );
   const verdict = full.ShareGuardCore.decide(signals);
