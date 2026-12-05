@@ -270,7 +270,10 @@ test("a longer unrelated textContent does not shadow the aria-label", () => {
     stubDoc({
       url: pageUrl(WORKSPACE_PAGE),
       buttons: [
-        btn("これは接続ボタンの長い説明テキストです", "接続テスト に接続しました"),
+        btn(
+          "これは接続ボタンの長い説明テキストです",
+          "接続テスト に接続しました",
+        ),
         btn("1 人のメンバー"),
       ],
     }),
