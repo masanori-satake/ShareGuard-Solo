@@ -37,7 +37,11 @@
       surface: pick(raw.surface, SURFACES),
       storage: pick(raw.storage, STORAGES),
       shared:
-        raw.shared === "true" ? true : raw.shared === "false" ? false : "unknown",
+        raw.shared === "true"
+          ? true
+          : raw.shared === "false"
+            ? false
+            : "unknown",
       owner: pick(raw.owner, OWNERS),
       ownerName: raw.ownerName || null,
     };

@@ -1,1 +1,32 @@
-{"content_scripts":[{"js":["core.js","adapters/fixture.js","adapters/loop.js","ui.js","content.js"],"matches":["https://loop.cloud.microsoft/*","https://loop.cloud.microsoft.com/*","https://loop.microsoft.com/*","http://localhost/*"],"run_at":"document_idle"}],"description":"ShareGuard-Solo warns when a Loop page or meeting note lives in a personal space while shared with others, so it is not lost when its owner moves or leaves.","icons":{"128":"icons/icon128.png","16":"icons/icon16.png","32":"icons/icon32.png","48":"icons/icon48.png"},"manifest_version":3,"name":"ShareGuard-Solo","options_page":"options.html","permissions":["storage"],"version":"0.3.0"}
+{
+  "content_scripts": [
+    {
+      "js": [
+        "core.js",
+        "adapters/fixture.js",
+        "adapters/loop.js",
+        "ui.js",
+        "content.js"
+      ],
+      "matches": [
+        "https://loop.cloud.microsoft/*",
+        "https://loop.cloud.microsoft.com/*",
+        "https://loop.microsoft.com/*",
+        "http://localhost/*"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "description": "ShareGuard-Solo warns when a Loop page or meeting note lives in a personal space while shared with others, so it is not lost when its owner moves or leaves.",
+  "icons": {
+    "128": "icons/icon128.png",
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png"
+  },
+  "manifest_version": 3,
+  "name": "ShareGuard-Solo",
+  "options_page": "options.html",
+  "permissions": ["storage"],
+  "version": "0.3.1"
+}

@@ -142,7 +142,12 @@ const inventoryEntries = [
   { title: "チーム共有ボード", signals: { ...base, storage: "shared" } },
   {
     title: "定例会議メモ（12/2）",
-    signals: { ...base, surface: "meeting-note", owner: "self", shared: "unknown" },
+    signals: {
+      ...base,
+      surface: "meeting-note",
+      owner: "self",
+      shared: "unknown",
+    },
   },
 ];
 
