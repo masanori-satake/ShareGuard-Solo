@@ -7,5 +7,5 @@
     "update-version": "python3 scripts/update_version.py"
   },
   "type": "module",
-  "version": "0.5.0"
+  "version": "0.5.1"
 }

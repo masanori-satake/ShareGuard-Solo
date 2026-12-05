@@ -6,8 +6,10 @@
 // Landmarks (personal Loop, loop.cloud.microsoft):
 //   - Page URL: https://loop.cloud.microsoft/p/<Base64url(JSON)>
 //       decoded.w          present when the page belongs to a workspace;
-//                          decoded.w.t is the workspace id, and decoded.w.u
-//                          (a shared URL) is added once a share link exists.
+//                          decoded.w.t is the workspace id. decoded.w.u is
+//                          the workspace's own content URL — present for
+//                          shared and unshared pages alike, so it is NOT
+//                          sharing evidence (see the signal assembly).
 //       decoded.p.u        for pages outside any workspace ("Ideas"), this
 //                          points at my.microsoftpersonalcontent.com.
 //                          There is no "My workspace" wording in personal
@@ -15,11 +17,12 @@
 //   - A page outside any workspace has a toolbar button
 //     "ワークスペースに追加します" (the strongest identifier), no workspace
 //     name heading, and no member-count button.
-//   - A page inside a workspace has a workspace-name button (top-left),
-//     a "<N> 人のメンバー" / "<N> member(s)" button (the only quantitative
-//     membership signal; it can count the owner, so 1 does not prove the
-//     page is unshared — the w.u link check covers that case), a
-//     "共有場所" button, and a "共有" button.
+//   - A page inside a workspace has a "<N> 人のメンバー" / "<N> member(s)"
+//     button (the only quantitative membership signal; it can count the
+//     owner, so 1 does not prove the page is unshared), a "共有場所"
+//     button, a "共有" button, and a connection button
+//     "<workspace name> に接続しました" — the only place the workspace
+//     name is read from (see findWorkspaceName).
 //   - The page title is the "タイトル" textbox value and matches
 //     document.title.
 //   - The share dialog lives in a cross-origin iframe: its contents are
@@ -205,40 +208,33 @@
     );
   }
 
-  // Labels that sit in the toolbar / sidebar next to the workspace name
-  // and must not be mistaken for it. The generic entries were confirmed
-  // against a real personal Loop page (2026-12-05), where the first
-  // buttons in DOM order are the account, create, search and notification
-  // buttons — an earlier build reported the settings button
-  // ("設定その他") as the workspace name.
-  function isKnownToolbarLabel(text) {
-    if (!text) return true;
-    if (parseMemberCount(text) !== null) return true;
-    if (isAddToWorkspaceLabel(text)) return true;
-    if (text.indexOf("共有") === 0) return true; // 共有 / 共有場所 / 共有する …
-    // "Share" as a standalone word only: a prefix match would also
-    // swallow workspace names like "ShareGuard検証用" (a real one).
-    if (/^shares?$/i.test(text) || /^shared?\s/i.test(text)) return true;
-    if (text.indexOf("新規作成") === 0) return true;
-    if (text.indexOf("新しいページ") === 0) return true;
-    if (text.indexOf("検索") === 0) return true;
-    if (text.indexOf("通知") >= 0) return true; // 0 件の未読通知 …
-    if (text.indexOf("新着順") === 0) return true;
-    if (text === "アイデア" || text === "ワークスペース") return true;
-    if (text.indexOf("作業の開始") === 0) return true;
-    if (text.indexOf("設定") === 0) return true; // 設定その他 …
-    if (text.indexOf("アカウント") >= 0) return true; // …のアカウント マネージャー
-    return false;
-  }
+  // The workspace name is read from exactly one place: the toolbar's
+  // connection button, whose label is a formatted string —
+  // "<name> に接続しました" (verified on a real page, 2026-12-05:
+  // "テストワークスペース に接続しました"). That is a structure, not a
+  // guess; when no button matches, the name is null. An earlier build
+  // scanned the buttons in DOM order and returned the first that did
+  // not look like a toolbar label; on real pages it reported
+  // "設定その他", the account-manager label, and finally
+  // "ナビゲーション バーを折りたたむ" (the sidebar toggle) as the
+  // workspace name, so the scan and its exclusion list are gone.
+  // The English pattern is unverified; a non-match simply yields null.
+  var CONNECTED_PATTERNS = [
+    /^(.+?)\s*に接続しました$/,
+    /^connected to\s+(.+)$/i,
+  ];
 
   function findWorkspaceName(buttons) {
     for (var i = 0; i < buttons.length; i++) {
       var text = elementText(buttons[i]);
-      // Very short labels are the account-initials button ("MS"), not a
-      // workspace name.
-      if (!text || text.length < 3 || text.length > 60) continue;
-      if (isKnownToolbarLabel(text)) continue;
-      return text;
+      if (!text) continue;
+      for (var j = 0; j < CONNECTED_PATTERNS.length; j++) {
+        var m = CONNECTED_PATTERNS[j].exec(text);
+        if (m) {
+          var name = m[1].trim();
+          if (name && name.length <= 60) return name;
+        }
+      }
     }
     return null;
   }
@@ -390,7 +386,7 @@
   global.ShareGuardAdapters = global.ShareGuardAdapters || {};
   global.ShareGuardAdapters.loop = {
     name: "loop-personal",
-    version: "0.1.2",
+    version: "0.1.3",
     readSignals: readSignals,
     internals: {
       decodePageUrl: decodePageUrl,

@@ -3,6 +3,16 @@
 All notable changes to ShareGuard-Solo are documented here.
 このプロジェクトの notable な変更はここに記録します。
 
+## [0.5.1] - 2026-12-05
+
+### English
+
+- Fixed the Loop adapter's workspace-name reading (adapter 0.1.3). The diagnostics panel could show a wrong `workspaceName`: the adapter scanned the page's buttons in DOM order and returned the first that did not look like a toolbar label, and on a real page that was the sidebar toggle ("ナビゲーション バーを折りたたむ") — the same failure shape that previously produced the settings button and the account-manager label. The name is now read only from the toolbar's connection button, whose label is a formatted string ("<name> に接続しました", verified on a real page); when no such button is present the name is null rather than a guess, and the DOM-order scan and its exclusion list are removed. The adapter header's stale note about `w.u` (it is the workspace's own content URL, not sharing evidence) is corrected as well. 79 unit tests, including the real-page button set as a regression case, a no-connection-button case (name stays null), and a name that itself contains 接続.
+
+### 日本語
+
+- Loop アダプタのワークスペース名の読み取りを修正した（アダプタ 0.1.3）。診断パネルの `workspaceName` に誤った文字列が出ることがあった。ページ内のボタンを DOM 順に走査し、ツールバーらしくない最初のものを名前としていたため、実ページではサイドバーの開閉ボタン（「ナビゲーション バーを折りたたむ」）が拾われていた（以前に設定ボタンやアカウント マネージャーの文言が拾われたのと同じ形）。名前はツールバーの接続ボタン（「<名前> に接続しました」という定型文。実ページで確認済み）からのみ読むようにし、そのボタンが無ければ推測せず null とする。DOM 順の走査と除外リストは削除した。あわせて、アダプタ冒頭の `w.u` に関する古い注記（ワークスペース自身のコンテンツ URL であり、共有の証拠ではない）も訂正した。単体テスト79件。実ページのボタン構成を回帰ケースとして追加し、接続ボタンが無い場合は名前が null のままであること、名前に「接続」を含む場合も正しく取れることを確認した。
+
 ## [0.5.0] - 2026-12-05
 
 ### English
