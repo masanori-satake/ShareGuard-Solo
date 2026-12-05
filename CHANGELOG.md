@@ -3,6 +3,16 @@
 All notable changes to ShareGuard-Solo are documented here.
 このプロジェクトの notable な変更はここに記録します。
 
+## [0.5.2] - 2026-12-05
+
+### English
+
+- Fixed the diagnostics `workspaceName` staying null on real Loop pages (Loop adapter 0.1.4). Root cause, established with the user's help by inspecting a real page's DOM: the connection button — the name's only source — renders later than the member-count landmarks, and the content script stopped re-reading as soon as the member count was known, so the name was never picked up. The read now stays provisional until the name resolves on workspace pages (within the existing retry budget). The inspection also established the button's real shape: its textContent is empty and the whole "<name> に接続しました" label lives in aria-label; the matcher now tests the merged element text, the aria-label, and the textContent as separate candidates so a longer unrelated text can never shadow a correct label. 81 unit tests, including the real button shape as a regression case.
+
+### 日本語
+
+- 実機の Loop ページで診断の `workspaceName` が null のままになる問題を修正した（Loop アダプタ 0.1.4）。原因は、本人の協力で実ページの DOM を調べ切って特定した: 名前の唯一の出所である接続ボタンは、メンバー数の目印より遅れて描画される。ところがコンテンツスクリプトはメンバー数が分かった時点で「読み取り完了」とみなして再試行を止めていたため、名前を拾う機会が無かった。ワークスペースのページでは名前が取れるまで読み取りを未完了とし、既存の再試行の枠内で読み直すようにした。調査ではボタンの実形も判明した: textContent は空で、「<名前> に接続しました」の文言全体が aria-label に入っている。照合は、要素の統合テキスト・aria-label・textContent を別々の候補として試す形にし、無関係に長い textContent が正しい aria-label を覆い隠さないようにした。単体テスト81件。実物のボタンの形を回帰ケースとして追加した。
+
 ## [0.5.1] - 2026-12-05
 
 ### English

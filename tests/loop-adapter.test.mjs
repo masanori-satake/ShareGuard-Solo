@@ -251,6 +251,36 @@ test("workspace name may itself contain 接続", () => {
   assert.equal(raw.workspaceName, "接続テスト");
 });
 
+test("the real connection button carries its label in aria-label only", () => {
+  // Verified shape on a real page (2026-12-05): the connection button's
+  // textContent is empty and "<name> に接続しました" lives in its
+  // aria-label. The name must still be read.
+  const { raw } = loop.readSignals(
+    stubDoc({
+      url: pageUrl(WORKSPACE_PAGE),
+      buttons: [btn("1 人のメンバー"), btn("", "作業の開始 に接続しました")],
+    }),
+  );
+  assert.equal(raw.workspaceName, "作業の開始");
+  assert.equal(raw.memberCount, 1);
+});
+
+test("a longer unrelated textContent does not shadow the aria-label", () => {
+  const { raw } = loop.readSignals(
+    stubDoc({
+      url: pageUrl(WORKSPACE_PAGE),
+      buttons: [
+        btn(
+          "これは接続ボタンの長い説明テキストです",
+          "接続テスト に接続しました",
+        ),
+        btn("1 人のメンバー"),
+      ],
+    }),
+  );
+  assert.equal(raw.workspaceName, "接続テスト");
+});
+
 test("workspace page with 2+ members -> shared storage", () => {
   const { signals } = loop.readSignals(
     stubDoc({
@@ -332,7 +362,7 @@ test("Loop home -> surface loop-home only", () => {
 
 test("adapter identity is the personal profile", () => {
   assert.equal(loop.name, "loop-personal");
-  assert.equal(loop.version, "0.1.3");
+  assert.equal(loop.version, "0.1.4");
 });
 
 // --- integration with the core --------------------------------------------

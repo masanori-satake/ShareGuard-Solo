@@ -219,20 +219,40 @@
   // "ナビゲーション バーを折りたたむ" (the sidebar toggle) as the
   // workspace name, so the scan and its exclusion list are gone.
   // The English pattern is unverified; a non-match simply yields null.
+  //
+  // Verified shape of that button (real page, 2026-12-05): its
+  // textContent is EMPTY and the whole label lives in aria-label, so
+  // each candidate string (merged element text, aria-label alone,
+  // textContent alone) is matched separately — a longer unrelated
+  // textContent must not shadow a correct aria-label. The button also
+  // renders later than the member-count landmarks, so content.js
+  // keeps retrying until the name resolves (see isSettled there).
   var CONNECTED_PATTERNS = [
     /^(.+?)\s*に接続しました$/,
     /^connected to\s+(.+)$/i,
   ];
 
+  function normalizeText(s) {
+    return typeof s === "string" ? s.replace(/\s+/g, " ").trim() : "";
+  }
+
   function findWorkspaceName(buttons) {
     for (var i = 0; i < buttons.length; i++) {
-      var text = elementText(buttons[i]);
-      if (!text) continue;
-      for (var j = 0; j < CONNECTED_PATTERNS.length; j++) {
-        var m = CONNECTED_PATTERNS[j].exec(text);
-        if (m) {
-          var name = m[1].trim();
-          if (name && name.length <= 60) return name;
+      var el = buttons[i];
+      var candidates = [elementText(el)];
+      if (typeof el.getAttribute === "function") {
+        candidates.push(normalizeText(el.getAttribute("aria-label") || ""));
+      }
+      candidates.push(normalizeText(el.textContent || ""));
+      for (var c = 0; c < candidates.length; c++) {
+        var text = candidates[c];
+        if (!text) continue;
+        for (var j = 0; j < CONNECTED_PATTERNS.length; j++) {
+          var m = CONNECTED_PATTERNS[j].exec(text);
+          if (m) {
+            var name = m[1].trim();
+            if (name && name.length <= 60) return name;
+          }
         }
       }
     }
@@ -386,7 +406,7 @@
   global.ShareGuardAdapters = global.ShareGuardAdapters || {};
   global.ShareGuardAdapters.loop = {
     name: "loop-personal",
-    version: "0.1.3",
+    version: "0.1.4",
     readSignals: readSignals,
     internals: {
       decodePageUrl: decodePageUrl,
