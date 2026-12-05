@@ -119,7 +119,10 @@ test("ids colliding with Object.prototype members stay safe (Set-based)", () => 
   // With a plain {} dictionary the first "__proto__" would already read
   // as a duplicate (it resolves to Object.prototype); a Set keeps the
   // first entry and drops only the true duplicate.
-  deep(settings.destinations.map((d) => d.id), ["__proto__", "constructor"]);
+  deep(
+    settings.destinations.map((d) => d.id),
+    ["__proto__", "constructor"],
+  );
   const personal = S.normalizePersonal({
     destinations: [
       { id: "__proto__", name: "Mine", url: "https://example.com/m" },

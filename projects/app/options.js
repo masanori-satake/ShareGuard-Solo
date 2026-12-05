@@ -89,7 +89,9 @@
           : 0;
       lines.push("適用中の内容: 移動先 " + count + " 件");
     } else {
-      lines.push("適用中の内容: まだありません（初回の取得が成功していません）");
+      lines.push(
+        "適用中の内容: まだありません（初回の取得が成功していません）",
+      );
     }
     if (org.lastError) {
       lines.push(

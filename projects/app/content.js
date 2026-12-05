@@ -58,8 +58,7 @@
       total: merged.items.length,
       org: orgCount,
       personal: merged.items.length - orgCount,
-      source:
-        orgState && orgState.source ? orgState.source.type : "personal",
+      source: orgState && orgState.source ? orgState.source.type : "personal",
     };
   }
 
