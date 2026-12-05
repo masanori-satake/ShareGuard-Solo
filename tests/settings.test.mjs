@@ -413,3 +413,35 @@ test("normalizeDraft coerces stray values into the draft shape", () => {
   assert.equal(draft.surfaces.teams, false);
   assert.equal(draft.bannerStrength, "standard");
 });
+
+test("draft conversion names dropped rows by their original index", () => {
+  const result = S.draftToOrgSettings({
+    destinations: [
+      { id: "", name: "", url: "" },
+      { id: "d-ok", name: "OK", url: "https://example.com/ws" },
+      { id: "d-bad", name: "壊れた行", url: "http://example.com/insecure" },
+    ],
+    stampTemplate: "",
+    guidelineUrl: "",
+    surfaces: { loop: true, copilot: true, teams: true },
+    bannerStrength: "standard",
+  });
+  assert.equal(result.settings.destinations.length, 1);
+  // The empty first row must not shift the bad row's index.
+  deep(result.dropped, ["destinations[2]"]);
+});
+
+test("draft conversion names duplicate ids by their original index", () => {
+  const result = S.draftToOrgSettings({
+    destinations: [
+      { id: "d-a", name: "一つ目", url: "https://example.com/one" },
+      { id: "d-a", name: "重複", url: "https://example.com/two" },
+    ],
+    stampTemplate: "",
+    guidelineUrl: "",
+    surfaces: { loop: true, copilot: true, teams: true },
+    bannerStrength: "standard",
+  });
+  assert.equal(result.settings.destinations.length, 1);
+  deep(result.dropped, ["destinations[1] (duplicate id)"]);
+});

@@ -450,10 +450,35 @@
   function draftToOrgSettings(draft) {
     var d = normalizeDraft(draft);
     var raw = {};
-    var filled = d.destinations.filter(function (item) {
-      return item.name.trim() !== "" || item.url.trim() !== "";
+    // Validate destinations row by row BEFORE the shared validator
+    // sees them, and name dropped rows by their ORIGINAL draft index.
+    // Handing the shared validator a pre-filtered list would shift the
+    // indices (an empty first row moves a bad row from [2] to [1]) and
+    // send the admin to the wrong row. Empty rows are just blank lines
+    // and are skipped silently; duplicates and over-cap rows are named
+    // by their original index too.
+    var validDests = [];
+    var dropped = [];
+    var seenIds = new Set();
+    d.destinations.forEach(function (item, index) {
+      if (item.name.trim() === "" && item.url.trim() === "") return;
+      var valid = validateDestination(item);
+      if (!valid) {
+        dropped.push("destinations[" + index + "]");
+        return;
+      }
+      if (seenIds.has(valid.id)) {
+        dropped.push("destinations[" + index + "] (duplicate id)");
+        return;
+      }
+      if (validDests.length >= LIMITS.destinations) {
+        dropped.push("destinations[" + index + "]");
+        return;
+      }
+      seenIds.add(valid.id);
+      validDests.push(valid);
     });
-    if (filled.length > 0) raw.destinations = filled;
+    if (validDests.length > 0) raw.destinations = validDests;
     if (d.stampTemplate.trim() !== "") raw.stampTemplate = d.stampTemplate;
     if (d.guidelineUrl.trim() !== "") raw.guidelineUrl = d.guidelineUrl;
     var surfacesAllOn =
@@ -466,7 +491,12 @@
       };
     }
     if (d.bannerStrength === "quiet") raw.bannerStrength = "quiet";
-    return validateOrgSettings(raw);
+    var converted = validateOrgSettings(raw);
+    // The destinations passed here are already validated, so the shared
+    // validator drops nothing for them; the per-row drops above carry
+    // the original indices.
+    converted.dropped = dropped.concat(converted.dropped);
+    return converted;
   }
 
   global.ShareGuardSettings = {

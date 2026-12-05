@@ -103,7 +103,11 @@
       del.textContent = "削除";
       del.addEventListener("click", function () {
         state.draft.destinations.splice(index, 1);
-        persistDraft().then(renderDraftRows);
+        // Re-render synchronously: the rows hold their index in a
+        // closure, so waiting for the save to finish would leave stale
+        // rows that delete the wrong entry if clicked again meanwhile.
+        renderDraftRows();
+        persistDraft();
       });
       row.appendChild(name);
       row.appendChild(url);
@@ -125,10 +129,25 @@
   function convertDraft() {
     var converted = S.draftToOrgSettings(state.draft);
     if (converted.dropped.length > 0) {
+      // Dropped destination entries carry their original draft index;
+      // point at the row (1-based) so the admin fixes the right one.
+      var rows = converted.dropped
+        .map(function (item) {
+          var m = /^destinations\[(\d+)\]/.exec(item);
+          return m ? Number(m[1]) + 1 : null;
+        })
+        .filter(function (n) {
+          return n !== null;
+        });
+      var hint =
+        rows.length > 0
+          ? "（下書きの " + rows.join("、") + " 行目を確認してください）"
+          : "";
       $("draft-result").textContent =
         "使えない項目があるため、まだ出力できません: " +
         converted.dropped.join(", ") +
-        "（移動先は名前と https の URL が必要です）";
+        "（移動先は名前と https の URL が必要です）" +
+        hint;
       return null;
     }
     $("draft-result").textContent = "";
