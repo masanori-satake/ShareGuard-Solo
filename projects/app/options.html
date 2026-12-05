@@ -217,8 +217,7 @@
     <p class="note">
       組織設定の JSON
       を手書きせずに作るための画面です。ここで作ったファイルを、メンバーの端末で上の「ファイルから読み込む」から取り込むか、URL
-      で配布します。下書きはこの端末に自動で保存されます。移動先の
-      id
+      で配布します。下書きはこの端末に自動で保存されます。移動先の id
       は自動で付けます。配布済みのファイルを読み込んで編集を続けると id
       が維持され、メンバー側の「非表示」の設定が引き継がれます。検証は取り込み側と共通で、ここで作れたファイルはそのまま取り込めます。
     </p>
@@ -268,7 +267,11 @@
       <label for="draft-import-file"
         >配布済みのファイルから読み込んで編集を続ける（JSON）</label
       ><br />
-      <input type="file" id="draft-import-file" accept=".json,application/json" />
+      <input
+        type="file"
+        id="draft-import-file"
+        accept=".json,application/json"
+      />
     </div>
     <p class="note" id="draft-result"></p>
 

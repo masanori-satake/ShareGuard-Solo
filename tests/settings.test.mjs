@@ -317,7 +317,10 @@ test("newDestinationId is unique against existing ids", () => {
   const first = S.newDestinationId([], now);
   assert.match(first, /^d-[a-z0-9]+$/);
   assert.notEqual(S.newDestinationId([first], now), first);
-  const third = S.newDestinationId([first, S.newDestinationId([first], now)], now);
+  const third = S.newDestinationId(
+    [first, S.newDestinationId([first], now)],
+    now,
+  );
   assert.ok(third.endsWith("-3"));
 });
 
