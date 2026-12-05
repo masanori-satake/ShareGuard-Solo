@@ -1,6 +1,6 @@
 # ShareGuard-Solo
 
-[![version](https://img.shields.io/badge/version-0.4.0-blue)](projects/app/manifest.json)
+[![version](https://img.shields.io/badge/version-0.5.0-blue)](projects/app/manifest.json)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![Privacy: 100% Local](https://img.shields.io/badge/Privacy-100%25%20Local-brightgreen)](#privacy)
 [![Manifest V3](https://img.shields.io/badge/Manifest-V3-orange)](projects/app/manifest.json)
@@ -44,6 +44,8 @@ S4 inventory mock (0.3.0): the detection core can now classify a whole list of p
 
 Settings distribution (0.4.0): a settings module validates distributed settings against a fixed schema (unknown keys dropped, https-only URLs, length caps) and merges the org destination list with personal additions; a background worker refetches a registered settings URL every 12 hours and keeps the previous settings when a fetch fails. The whole flow is verified at home with fixtures and a local settings server; the workplace round (Step 4) still covers the real Loop list screen and the banner-positive case.
 
+Authoring (0.5.0): the options page also creates the distributed settings file — an administrator fills in a form (destinations, stamp template, guideline URL, surfaces, banner strength) instead of hand-writing JSON, and the form's output passes through the same validation as the import side. Clicking the toolbar icon opens the options page.
+
 ## Privacy
 
 ShareGuard-Solo runs entirely in your browser. It reads only the page signals it needs for detection, and stores only your own settings on your device. The only network access it ever makes is fetching the settings file from a URL you registered yourself.
@@ -82,6 +84,8 @@ Step 1（0.1.0）: プロジェクト骨格、単体テスト付きの検出コ�
 S4 棚卸しモック（0.3.0）: 検出コアがページの一覧をまとめて判定できるようになり、フィクスチャ用アダプタと UI で、一覧画面を模したページから棚卸しパネルを表示できるようになりました。紛失リスクのあるページを所有者情報つきで先に並べ、一覧は画面で見える情報だけから作ります。実 Loop 用アダプタの一覧読み取りはまだありません。職場で実際の一覧画面を確認してから実装します。
 
 設定配布（0.4.0）: 設定モジュールが配布設定を固定スキーマで検証し（未知のキーは除去、URL は https のみ、長さ上限）、組織の移動先リストと個人の追加を合成します。バックグラウンドのワーカーが登録された設定 URL を12時間ごとに再取得し、失敗したら前回の設定を保持します。自宅ではフィクスチャとローカルの設定サーバで一連の流れを確認済みです。職場ラウンド（Step 4）では実 Loop の一覧画面と、バナーが出るケースを確認します。
+
+設定の作成（0.5.0）: 設定画面では配布用設定ファイルも作れます。管理者が JSON を手書きせず、フォームで移動先・刻印文言・ガイドライン URL・対象画面・バナーの強さを入力すると、取り込み側と同じ検証を通したファイルが出力されます。ツールバーのアイコンをクリックすると設定画面が開きます。
 
 ## プライバシー
 

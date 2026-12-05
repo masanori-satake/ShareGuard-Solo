@@ -311,3 +311,137 @@ test("isStale only applies to URL sources past the interval", () => {
   assert.equal(S.isStale(fileState, S.FETCH_INTERVAL_MS * 10), false);
   assert.equal(S.isStale(null, 0), false);
 });
+
+test("newDestinationId is unique against existing ids", () => {
+  const now = 1762000000000;
+  const first = S.newDestinationId([], now);
+  assert.match(first, /^d-[a-z0-9]+$/);
+  assert.notEqual(S.newDestinationId([first], now), first);
+  const third = S.newDestinationId(
+    [first, S.newDestinationId([first], now)],
+    now,
+  );
+  assert.ok(third.endsWith("-3"));
+});
+
+test("draft conversion keeps only the fields the admin set", () => {
+  const result = S.draftToOrgSettings({
+    destinations: [
+      { id: "d-a", name: "共有WS", url: "https://example.com/ws" },
+      { id: "", name: "", url: "" },
+    ],
+    stampTemplate: "  共有先: {url}  ",
+    guidelineUrl: "",
+    surfaces: { loop: true, copilot: true, teams: true },
+    bannerStrength: "standard",
+  });
+  deep(result.dropped, []);
+  deep(result.settings, {
+    destinations: [
+      { id: "d-a", name: "共有WS", url: "https://example.com/ws" },
+    ],
+    stampTemplate: "共有先: {url}",
+  });
+});
+
+test("draft conversion names invalid destination rows as dropped", () => {
+  const result = S.draftToOrgSettings({
+    destinations: [
+      { id: "d-a", name: "OK", url: "https://example.com/ws" },
+      { id: "d-b", name: "壊れた行", url: "http://example.com/insecure" },
+    ],
+    stampTemplate: "",
+    guidelineUrl: "",
+    surfaces: { loop: true, copilot: true, teams: true },
+    bannerStrength: "standard",
+  });
+  assert.equal(result.settings.destinations.length, 1);
+  assert.ok(result.dropped.includes("destinations[1]"));
+});
+
+test("draft conversion emits surfaces only when something is off", () => {
+  const result = S.draftToOrgSettings({
+    destinations: [],
+    stampTemplate: "",
+    guidelineUrl: "",
+    surfaces: { loop: true, copilot: false, teams: true },
+    bannerStrength: "quiet",
+  });
+  deep(result.settings, {
+    surfaces: { loop: true, copilot: false, teams: true },
+    bannerStrength: "quiet",
+  });
+});
+
+test("draft round-trips through the distribution format unchanged", () => {
+  const draft = {
+    destinations: [
+      { id: "d-a", name: "共有WS", url: "https://example.com/ws" },
+      { id: "d-b", name: "予備WS", url: "https://example.com/ws2" },
+    ],
+    stampTemplate: "原本はこちら: {url}",
+    guidelineUrl: "https://example.com/guide",
+    surfaces: { loop: true, copilot: false, teams: true },
+    bannerStrength: "quiet",
+  };
+  const converted = S.draftToOrgSettings(draft);
+  deep(converted.dropped, []);
+  const fileJson = JSON.parse(
+    JSON.stringify(S.buildExportJson(converted.settings)),
+  );
+  const revalidated = S.validateOrgSettings(fileJson);
+  deep(revalidated.dropped, []);
+  deep(revalidated.settings, JSON.parse(JSON.stringify(converted.settings)));
+  const backToDraft = S.draftFromOrgSettings(revalidated.settings);
+  deep(backToDraft.destinations, draft.destinations);
+  assert.equal(backToDraft.stampTemplate, draft.stampTemplate);
+  assert.equal(backToDraft.guidelineUrl, draft.guidelineUrl);
+  assert.equal(backToDraft.bannerStrength, "quiet");
+  assert.equal(backToDraft.surfaces.copilot, false);
+});
+
+test("normalizeDraft coerces stray values into the draft shape", () => {
+  const draft = S.normalizeDraft({
+    destinations: [{ id: 7, name: "x", url: null }, "junk"],
+    stampTemplate: 42,
+    surfaces: { loop: "yes", teams: false },
+    bannerStrength: "loud",
+  });
+  deep(draft.destinations, [{ id: "", name: "x", url: "" }]);
+  assert.equal(draft.stampTemplate, "");
+  assert.equal(draft.surfaces.loop, true);
+  assert.equal(draft.surfaces.teams, false);
+  assert.equal(draft.bannerStrength, "standard");
+});
+
+test("draft conversion names dropped rows by their original index", () => {
+  const result = S.draftToOrgSettings({
+    destinations: [
+      { id: "", name: "", url: "" },
+      { id: "d-ok", name: "OK", url: "https://example.com/ws" },
+      { id: "d-bad", name: "壊れた行", url: "http://example.com/insecure" },
+    ],
+    stampTemplate: "",
+    guidelineUrl: "",
+    surfaces: { loop: true, copilot: true, teams: true },
+    bannerStrength: "standard",
+  });
+  assert.equal(result.settings.destinations.length, 1);
+  // The empty first row must not shift the bad row's index.
+  deep(result.dropped, ["destinations[2]"]);
+});
+
+test("draft conversion names duplicate ids by their original index", () => {
+  const result = S.draftToOrgSettings({
+    destinations: [
+      { id: "d-a", name: "一つ目", url: "https://example.com/one" },
+      { id: "d-a", name: "重複", url: "https://example.com/two" },
+    ],
+    stampTemplate: "",
+    guidelineUrl: "",
+    surfaces: { loop: true, copilot: true, teams: true },
+    bannerStrength: "standard",
+  });
+  assert.equal(result.settings.destinations.length, 1);
+  deep(result.dropped, ["destinations[1] (duplicate id)"]);
+});

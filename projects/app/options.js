@@ -10,6 +10,9 @@
 //   shareguard.token.v1 — the Web Access Token for the registered URL.
 //     The token value is never rendered back into the page; the UI only
 //     shows whether one is set.
+//   shareguard.draft.v1 — the authoring-mode draft of a distributed
+//     settings file (raw form values; converted and validated through
+//     ShareGuardSettings when downloaded or applied).
 (function () {
   "use strict";
 
@@ -17,12 +20,14 @@
   var SETTINGS_KEY = "shareguard.settings.v1";
   var ORG_KEY = "shareguard.org.v1";
   var TOKEN_KEY = "shareguard.token.v1";
+  var DRAFT_KEY = "shareguard.draft.v1";
 
   var state = {
     personalRecord: { diagnostics: false },
     personal: S.normalizePersonal(null),
     orgState: null,
     tokenRecord: null,
+    draft: S.normalizeDraft(null),
   };
 
   function $(id) {
@@ -58,6 +63,109 @@
     var update = {};
     update[ORG_KEY] = state.orgState;
     return storageSet(update);
+  }
+
+  function persistDraft() {
+    var update = {};
+    update[DRAFT_KEY] = state.draft;
+    return storageSet(update);
+  }
+
+  // ---- Authoring mode -------------------------------------------------
+  // Rows are re-rendered only on structural changes (load, add, remove,
+  // import, clear); typing updates state.draft in place so focus is
+  // never lost mid-edit.
+
+  function renderDraftRows() {
+    var container = $("draft-dest-list");
+    container.textContent = "";
+    state.draft.destinations.forEach(function (d, index) {
+      var row = document.createElement("div");
+      row.className = "draft-row";
+      var name = document.createElement("input");
+      name.type = "text";
+      name.placeholder = "名前（例: プロジェクトA 共有ワークスペース）";
+      name.value = d.name;
+      name.addEventListener("input", function () {
+        state.draft.destinations[index].name = name.value;
+        persistDraft();
+      });
+      var url = document.createElement("input");
+      url.type = "url";
+      url.placeholder = "URL（https）";
+      url.value = d.url;
+      url.addEventListener("input", function () {
+        state.draft.destinations[index].url = url.value;
+        persistDraft();
+      });
+      var del = document.createElement("button");
+      del.type = "button";
+      del.textContent = "削除";
+      del.addEventListener("click", function () {
+        state.draft.destinations.splice(index, 1);
+        // Re-render synchronously: the rows hold their index in a
+        // closure, so waiting for the save to finish would leave stale
+        // rows that delete the wrong entry if clicked again meanwhile.
+        renderDraftRows();
+        persistDraft();
+      });
+      row.appendChild(name);
+      row.appendChild(url);
+      row.appendChild(del);
+      container.appendChild(row);
+    });
+  }
+
+  function renderDraft() {
+    renderDraftRows();
+    $("draft-stamp").value = state.draft.stampTemplate;
+    $("draft-guideline").value = state.draft.guidelineUrl;
+    $("draft-surface-loop").checked = !!state.draft.surfaces.loop;
+    $("draft-surface-copilot").checked = !!state.draft.surfaces.copilot;
+    $("draft-surface-teams").checked = !!state.draft.surfaces.teams;
+    $("draft-strength").value = state.draft.bannerStrength;
+  }
+
+  function convertDraft() {
+    var converted = S.draftToOrgSettings(state.draft);
+    if (converted.dropped.length > 0) {
+      // Dropped destination entries carry their original draft index;
+      // point at the row (1-based) so the admin fixes the right one.
+      var rows = converted.dropped
+        .map(function (item) {
+          var m = /^destinations\[(\d+)\]/.exec(item);
+          return m ? Number(m[1]) + 1 : null;
+        })
+        .filter(function (n) {
+          return n !== null;
+        });
+      var hint =
+        rows.length > 0
+          ? "（下書きの " + rows.join("、") + " 行目を確認してください）"
+          : "";
+      $("draft-result").textContent =
+        "使えない項目があるため、まだ出力できません: " +
+        converted.dropped.join(", ") +
+        "（移動先は名前と https の URL が必要です）" +
+        hint;
+      return null;
+    }
+    $("draft-result").textContent = "";
+    return converted.settings;
+  }
+
+  function downloadJson(json) {
+    var blob = new Blob([JSON.stringify(json, null, 2)], {
+      type: "application/json",
+    });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = "shareguard-settings.json";
+    a.click();
+    setTimeout(function () {
+      URL.revokeObjectURL(url);
+    }, 5000);
   }
 
   function formatTime(ms) {
@@ -211,12 +319,13 @@
   }
 
   function load() {
-    return storageGet([SETTINGS_KEY, ORG_KEY, TOKEN_KEY]).then(
+    return storageGet([SETTINGS_KEY, ORG_KEY, TOKEN_KEY, DRAFT_KEY]).then(
       function (items) {
         state.personalRecord = items[SETTINGS_KEY] || { diagnostics: false };
         state.personal = S.normalizePersonal(state.personalRecord);
         state.orgState = items[ORG_KEY] || null;
         state.tokenRecord = items[TOKEN_KEY] || null;
+        state.draft = S.normalizeDraft(items[DRAFT_KEY] || null);
         var urlSource =
           state.orgState &&
           state.orgState.source &&
@@ -225,6 +334,7 @@
             : "";
         if (urlSource) $("url-input").value = urlSource;
         renderAll();
+        renderDraft();
       },
     );
   }
@@ -436,6 +546,117 @@
       $("add-url").value = "";
       state.personal = result.personal;
       persistPersonal().then(renderAll);
+    });
+
+    $("draft-dest-add").addEventListener("click", function () {
+      var ids = state.draft.destinations.map(function (d) {
+        return d.id;
+      });
+      state.draft.destinations.push({
+        id: S.newDestinationId(ids, Date.now()),
+        name: "",
+        url: "",
+      });
+      persistDraft().then(function () {
+        renderDraftRows();
+        var inputs =
+          $("draft-dest-list").querySelectorAll("input[type='text']");
+        if (inputs.length > 0) inputs[inputs.length - 1].focus();
+      });
+    });
+
+    $("draft-stamp").addEventListener("input", function () {
+      state.draft.stampTemplate = $("draft-stamp").value;
+      persistDraft();
+    });
+    $("draft-guideline").addEventListener("input", function () {
+      state.draft.guidelineUrl = $("draft-guideline").value;
+      persistDraft();
+    });
+    [
+      ["draft-surface-loop", "loop"],
+      ["draft-surface-copilot", "copilot"],
+      ["draft-surface-teams", "teams"],
+    ].forEach(function (pair) {
+      $(pair[0]).addEventListener("change", function () {
+        state.draft.surfaces[pair[1]] = $(pair[0]).checked;
+        persistDraft();
+      });
+    });
+    $("draft-strength").addEventListener("change", function () {
+      state.draft.bannerStrength = $("draft-strength").value;
+      persistDraft();
+    });
+
+    $("draft-download").addEventListener("click", function () {
+      var settings = convertDraft();
+      if (!settings) return;
+      downloadJson(S.buildExportJson(settings));
+      $("draft-result").textContent =
+        "shareguard-settings.json をダウンロードしました。";
+    });
+
+    $("draft-apply").addEventListener("click", function () {
+      var settings = convertDraft();
+      if (!settings) return;
+      state.orgState = S.applyFetchSuccess(
+        state.orgState,
+        settings,
+        { type: "file", name: "shareguard-settings.json（作成モード）" },
+        Date.now(),
+      );
+      persistOrg().then(function () {
+        $("draft-result").textContent =
+          "この端末の組織設定として取り込みました。上の状態欄で確認できます。";
+        renderAll();
+      });
+    });
+
+    $("draft-clear").addEventListener("click", function () {
+      state.draft = S.normalizeDraft(null);
+      persistDraft().then(function () {
+        renderDraft();
+        $("draft-result").textContent = "下書きを消しました。";
+      });
+    });
+
+    $("draft-import-file").addEventListener("change", function () {
+      var file = $("draft-import-file").files[0];
+      if (!file) return;
+      file
+        .text()
+        .then(function (text) {
+          var data;
+          try {
+            data = JSON.parse(text);
+          } catch (e) {
+            $("draft-result").textContent = "JSON として読めませんでした。";
+            return;
+          }
+          var validated = S.validateOrgSettings(data);
+          if (!validated.settings) {
+            $("draft-result").textContent =
+              "設定ファイルの形式が正しくありません。";
+            return;
+          }
+          state.draft = S.draftFromOrgSettings(validated.settings);
+          return persistDraft().then(function () {
+            renderDraft();
+            var note = "読み込みました。id は元のファイルのまま維持されます。";
+            if (validated.dropped.length > 0) {
+              note +=
+                " 使えない項目 " +
+                validated.dropped.length +
+                " 件は読み込まれませんでした（" +
+                validated.dropped.join(", ") +
+                "）。";
+            }
+            $("draft-result").textContent = note;
+          });
+        })
+        .catch(function () {
+          $("draft-result").textContent = "ファイルを読めませんでした。";
+        });
     });
 
     load();

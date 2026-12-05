@@ -3,6 +3,16 @@
 All notable changes to ShareGuard-Solo are documented here.
 このプロジェクトの notable な変更はここに記録します。
 
+## [0.5.0] - 2026-12-05
+
+### English
+
+- Added the creation side of org settings: an authoring mode on the options page. An administrator builds the distributed settings file with a form — destination rows (ids are assigned automatically), the stamp template, a guideline URL, the target surfaces, and the banner strength — and the draft is kept on the device as they work. Conversion runs through the same `validateOrgSettings` the import side uses, so a file the form produces is a file the import side accepts; rows that would not validate are named and block the output instead of being silently dropped. A distributed file can be loaded back into the form to keep editing it, and the destination ids survive the round trip, so members' hidden choices carry over. The finished file can be downloaded, or applied directly as this device's org settings to try it. The toolbar icon also gains its job: the extension has no popup, so clicking the icon now opens the options page. 75 unit tests, plus a headless-Chromium run of the real extension for the authoring flow (fill the form, apply, reload and confirm the draft persisted).
+
+### 日本語
+
+- 組織設定の「作る側」を追加した。設定画面に作成モードを設け、管理者がフォームで配布用設定を作れるようにした（移動先の行（id は自動採番）、刻印文言、ガイドライン URL、対象画面、バナーの強さ）。下書きは作業中に端末へ自動保存される。変換は取り込み側と同じ `validateOrgSettings` を通すため、フォームで作れたファイルはそのまま取り込める。検証を通らない行は名前を挙げて出力を止める（黙って落とさない）。配布済みのファイルをフォームに読み戻して編集を続けることもでき、移動先の id が維持されるので、メンバー側の「非表示」の設定が引き継がれる。完成したファイルはダウンロードするか、この端末の組織設定としてそのまま取り込んで試せる。あわせて、ツールバーのアイコンに役割を与えた。ポップアップを持たない拡張なので、アイコンのクリックで設定画面を開くようにした。単体テスト75件と、実拡張をヘッドレス Chromium で動かした作成フローの確認（フォーム入力→取り込み→再読み込みで下書きが残っていること）。
+
 ## [0.4.0] - 2026-12-05
 
 ### English
