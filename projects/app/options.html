@@ -85,8 +85,10 @@
     <h2>組織設定の配布</h2>
     <p class="note">
       組織の設定（推奨の移動先リスト、刻印文言、ガイドラインへのリンクなど）を、ファイルまたは
-      URL から取り込みます。取り込んだ設定は検証してから適用します（未知の項目は捨て、URL
-      は https のものだけを使います）。組織設定がある項目は、個人の設定より組織設定が優先します。
+      URL
+      から取り込みます。取り込んだ設定は検証してから適用します（未知の項目は捨て、URL
+      は https
+      のものだけを使います）。組織設定がある項目は、個人の設定より組織設定が優先します。
     </p>
     <div class="status" id="org-status">読み込み中…</div>
 
@@ -96,15 +98,24 @@
       <span class="note" id="import-result"></span>
     </div>
     <div class="field">
-      <button id="export-btn" type="button">現在の組織設定をファイルに書き出す</button>
+      <button id="export-btn" type="button">
+        現在の組織設定をファイルに書き出す
+      </button>
       <span class="note"
         >書き出しにトークンは含まれません。組織設定が未適用のときは空の設定を書き出します。</span
       >
     </div>
 
     <div class="field">
-      <label for="url-input">URL から取得（組織が公開している設定 JSON の URL）</label><br />
-      <input type="url" id="url-input" class="wide" placeholder="https://example.com/shareguard-settings.json" />
+      <label for="url-input"
+        >URL から取得（組織が公開している設定 JSON の URL）</label
+      ><br />
+      <input
+        type="url"
+        id="url-input"
+        class="wide"
+        placeholder="https://example.com/shareguard-settings.json"
+      />
     </div>
     <div class="field">
       <button id="url-save" type="button">URL を登録して今すぐ取得</button>
@@ -121,7 +132,8 @@
       サインインのセッションでは取得できない置き場（Git サーバの raw / API
       エンドポイントなど）向けに、その URL 専用のトークンを Authorization
       ヘッダーで送ります。トークンはこの端末内にだけ保存し、同期も書き出しもしません。送り先は登録した
-      URL のオリジンに限り、リダイレクト先へは送りません。読み取り専用スコープのトークンで足ります。
+      URL
+      のオリジンに限り、リダイレクト先へは送りません。読み取り専用スコープのトークンで足ります。
     </p>
     <div class="field">
       <label for="token-mode">ヘッダー形式</label>
@@ -131,12 +143,25 @@
       </select>
     </div>
     <div class="field">
-      <label for="token-template">テンプレート（形式がテンプレートのとき）</label><br />
-      <input type="text" id="token-template" class="wide" placeholder="例: Token {token}" />
+      <label for="token-template"
+        >テンプレート（形式がテンプレートのとき）</label
+      ><br />
+      <input
+        type="text"
+        id="token-template"
+        class="wide"
+        placeholder="例: Token {token}"
+      />
     </div>
     <div class="field">
       <label for="token-value">トークン</label><br />
-      <input type="password" id="token-value" class="wide" autocomplete="off" placeholder="設定済みのときは空欄のままで変更されません" />
+      <input
+        type="password"
+        id="token-value"
+        class="wide"
+        autocomplete="off"
+        placeholder="設定済みのときは空欄のままで変更されません"
+      />
     </div>
     <div class="field">
       <button id="token-save" type="button">トークンを保存</button>
@@ -154,11 +179,21 @@
     <ul class="dest" id="personal-dest-list"></ul>
     <div class="field">
       <label for="add-name">名前</label><br />
-      <input type="text" id="add-name" class="wide" placeholder="例: プロジェクトA 共有ワークスペース" />
+      <input
+        type="text"
+        id="add-name"
+        class="wide"
+        placeholder="例: プロジェクトA 共有ワークスペース"
+      />
     </div>
     <div class="field">
       <label for="add-url">URL（https）</label><br />
-      <input type="url" id="add-url" class="wide" placeholder="https://loop.cloud.microsoft/..." />
+      <input
+        type="url"
+        id="add-url"
+        class="wide"
+        placeholder="https://loop.cloud.microsoft/..."
+      />
     </div>
     <div class="field">
       <button id="add-btn" type="button">移動先を追加</button>

@@ -24,8 +24,16 @@ function deep(actual, expected) {
 const orgInput = {
   shareguardSettings: 1,
   destinations: [
-    { id: "hq-loop", name: "本社 共有ワークスペース", url: "https://example.com/hq" },
-    { id: "lab-loop", name: "ラボ 共有ワークスペース", url: "https://example.com/lab" },
+    {
+      id: "hq-loop",
+      name: "本社 共有ワークスペース",
+      url: "https://example.com/hq",
+    },
+    {
+      id: "lab-loop",
+      name: "ラボ 共有ワークスペース",
+      url: "https://example.com/lab",
+    },
   ],
   stampTemplate: "複製元: {title}",
   guidelineUrl: "https://example.com/guide",
@@ -67,7 +75,10 @@ test("non-https destinations and guideline URLs are dropped", () => {
     ],
     guidelineUrl: "http://example.com/guide",
   });
-  deep(settings.destinations.map((d) => d.id), ["ok"]);
+  deep(
+    settings.destinations.map((d) => d.id),
+    ["ok"],
+  );
   assert.equal(settings.guidelineUrl, undefined);
   assert.ok(dropped.includes("guidelineUrl"));
 });
@@ -118,7 +129,10 @@ test("normalizePersonal sanitizes a stored record", () => {
     hiddenOrgIds: ["hq-loop", "hq-loop", 42],
     lastUsedId: "mine",
   });
-  deep(p.destinations.map((d) => d.id), ["mine"]);
+  deep(
+    p.destinations.map((d) => d.id),
+    ["mine"],
+  );
   deep(p.hiddenOrgIds, ["hq-loop"]);
   assert.equal(p.lastUsedId, "mine");
 });
@@ -218,7 +232,10 @@ test("auth header: template without {token} and empty token are errors", () => {
     S.buildAuthHeader({ mode: "template", template: "Token" }, "xyz").error,
     "template-missing-token",
   );
-  assert.equal(S.buildAuthHeader({ mode: "bearer" }, "  ").error, "token-empty");
+  assert.equal(
+    S.buildAuthHeader({ mode: "bearer" }, "  ").error,
+    "token-empty",
+  );
   deep(S.buildAuthHeader({ mode: "none" }, "xyz"), { header: null });
   deep(S.buildAuthHeader(null, "xyz"), { header: null });
 });

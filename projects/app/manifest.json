@@ -30,13 +30,8 @@
   },
   "manifest_version": 3,
   "name": "ShareGuard-Solo",
-  "optional_host_permissions": [
-    "https://*/*"
-  ],
+  "optional_host_permissions": ["https://*/*"],
   "options_page": "options.html",
-  "permissions": [
-    "alarms",
-    "storage"
-  ],
+  "permissions": ["alarms", "storage"],
   "version": "0.4.0"
 }

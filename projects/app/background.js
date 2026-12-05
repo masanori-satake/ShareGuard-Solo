@@ -48,7 +48,7 @@ async function refetchNow() {
   if (tokenRecord && tokenRecord.forUrl === url && tokenRecord.token) {
     var built = S.buildAuthHeader(
       { mode: tokenRecord.mode, template: tokenRecord.template },
-      tokenRecord.token
+      tokenRecord.token,
     );
     if (built.header) headers["Authorization"] = built.header;
   }
@@ -74,7 +74,7 @@ async function refetchNow() {
           orgState,
           validated.settings,
           { type: "url", url: url },
-          now
+          now,
         );
       }
     }
@@ -82,7 +82,7 @@ async function refetchNow() {
     next = S.applyFetchFailure(
       orgState,
       "network-error: " + (e && e.message ? e.message : String(e)),
-      now
+      now,
     );
   }
   var update = {};

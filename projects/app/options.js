@@ -92,7 +92,7 @@
         "直近の再取得で失敗しました（前回の設定を保持しています）: " +
           org.lastError +
           " / 試行 " +
-          formatTime(org.lastAttemptAt)
+          formatTime(org.lastAttemptAt),
       );
     }
     el.textContent = lines.join("\n");
@@ -102,7 +102,9 @@
     var el = $("token-status");
     var rec = state.tokenRecord;
     var urlSource =
-      state.orgState && state.orgState.source && state.orgState.source.type === "url"
+      state.orgState &&
+      state.orgState.source &&
+      state.orgState.source.type === "url"
         ? state.orgState.source.url
         : null;
     if (!rec || !rec.token) {
@@ -145,7 +147,7 @@
         state.personal = S.setOrgDestinationHidden(
           state.personal,
           d.id,
-          box.checked
+          box.checked,
         );
         persistPersonal();
       });
@@ -201,27 +203,32 @@
   }
 
   function load() {
-    return storageGet([SETTINGS_KEY, ORG_KEY, TOKEN_KEY]).then(function (items) {
-      state.personalRecord = items[SETTINGS_KEY] || { diagnostics: false };
-      state.personal = S.normalizePersonal(state.personalRecord);
-      state.orgState = items[ORG_KEY] || null;
-      state.tokenRecord = items[TOKEN_KEY] || null;
-      var urlSource =
-        state.orgState &&
-        state.orgState.source &&
-        state.orgState.source.type === "url"
-          ? state.orgState.source.url
-          : "";
-      if (urlSource) $("url-input").value = urlSource;
-      renderAll();
-    });
+    return storageGet([SETTINGS_KEY, ORG_KEY, TOKEN_KEY]).then(
+      function (items) {
+        state.personalRecord = items[SETTINGS_KEY] || { diagnostics: false };
+        state.personal = S.normalizePersonal(state.personalRecord);
+        state.orgState = items[ORG_KEY] || null;
+        state.tokenRecord = items[TOKEN_KEY] || null;
+        var urlSource =
+          state.orgState &&
+          state.orgState.source &&
+          state.orgState.source.type === "url"
+            ? state.orgState.source.url
+            : "";
+        if (urlSource) $("url-input").value = urlSource;
+        renderAll();
+      },
+    );
   }
 
   function askWorkerRefetch() {
     return new Promise(function (resolve) {
-      chrome.runtime.sendMessage({ type: "shareguard-refetch" }, function (res) {
-        resolve(res || { status: "no-response" });
-      });
+      chrome.runtime.sendMessage(
+        { type: "shareguard-refetch" },
+        function (res) {
+          resolve(res || { status: "no-response" });
+        },
+      );
     });
   }
 
@@ -254,7 +261,7 @@
             state.orgState,
             validated.settings,
             { type: "file", name: file.name },
-            Date.now()
+            Date.now(),
           );
           return persistOrg().then(function () {
             var note = "適用しました。";
@@ -277,10 +284,15 @@
 
     $("export-btn").addEventListener("click", function () {
       var settings =
-        state.orgState && state.orgState.settings ? state.orgState.settings : {};
-      var blob = new Blob([JSON.stringify(S.buildExportJson(settings), null, 2)], {
-        type: "application/json",
-      });
+        state.orgState && state.orgState.settings
+          ? state.orgState.settings
+          : {};
+      var blob = new Blob(
+        [JSON.stringify(S.buildExportJson(settings), null, 2)],
+        {
+          type: "application/json",
+        },
+      );
       var url = URL.createObjectURL(blob);
       var a = document.createElement("a");
       a.href = url;
@@ -298,30 +310,36 @@
         return;
       }
       var origin = new URL(url).origin;
-      chrome.permissions.request({ origins: [origin + "/*"] }, function (granted) {
-        if (!granted) {
-          $("url-result").textContent =
-            "アクセス許可が得られなかったため、登録できませんでした。";
-          return;
-        }
-        var previous = state.orgState;
-        state.orgState = {
-          settings: previous ? previous.settings : null,
-          source: { type: "url", url: url },
-          fetchedAt: previous ? previous.fetchedAt : null,
-          lastAttemptAt: null,
-          lastError: null,
-        };
-        persistOrg().then(function () {
-          return askWorkerRefetch();
-        }).then(function (res) {
-          $("url-result").textContent =
-            res.status === "ok"
-              ? "取得して適用しました。"
-              : "登録しましたが取得に失敗しました: " + (res.error || res.status);
-          return load();
-        });
-      });
+      chrome.permissions.request(
+        { origins: [origin + "/*"] },
+        function (granted) {
+          if (!granted) {
+            $("url-result").textContent =
+              "アクセス許可が得られなかったため、登録できませんでした。";
+            return;
+          }
+          var previous = state.orgState;
+          state.orgState = {
+            settings: previous ? previous.settings : null,
+            source: { type: "url", url: url },
+            fetchedAt: previous ? previous.fetchedAt : null,
+            lastAttemptAt: null,
+            lastError: null,
+          };
+          persistOrg()
+            .then(function () {
+              return askWorkerRefetch();
+            })
+            .then(function (res) {
+              $("url-result").textContent =
+                res.status === "ok"
+                  ? "取得して適用しました。"
+                  : "登録しましたが取得に失敗しました: " +
+                    (res.error || res.status);
+              return load();
+            });
+        },
+      );
     });
 
     $("url-refetch").addEventListener("click", function () {
@@ -373,14 +391,16 @@
       };
       var update = {};
       update[TOKEN_KEY] = state.tokenRecord;
-      storageSet(update).then(function () {
-        $("token-value").value = "";
-        $("token-result").textContent = "保存しました。";
-        renderTokenStatus();
-        return askWorkerRefetch();
-      }).then(function () {
-        return load();
-      });
+      storageSet(update)
+        .then(function () {
+          $("token-value").value = "";
+          $("token-result").textContent = "保存しました。";
+          renderTokenStatus();
+          return askWorkerRefetch();
+        })
+        .then(function () {
+          return load();
+        });
     });
 
     $("token-clear").addEventListener("click", function () {
