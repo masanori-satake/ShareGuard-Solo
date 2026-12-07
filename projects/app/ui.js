@@ -32,7 +32,14 @@
   }
 
   // verdict.action === "banner". Returns the banner element.
-  // onMove opens the guided move panel; "後で" dismisses the banner.
+  // onMove opens the guided copy panel; "後で" dismisses the banner.
+  // The message may carry a "\n": the remedy sentence is its own
+  // block line under the risk fact, so it starts on a fresh line at
+  // normal widths instead of trailing a wrapped paragraph (user
+  // feedback, 2026-12-07). The bar wraps as a whole — message first,
+  // buttons after — so at narrow widths the text keeps the full row
+  // and the buttons drop below it, still full-size and tappable,
+  // rather than squeezing the text into a column.
   function showBanner(doc, verdict, onMove) {
     removeById(doc, BANNER_ID);
     var bar = el(doc, "div");
@@ -42,17 +49,31 @@
       "position:fixed;top:0;left:0;right:0;z-index:" +
       Z +
       ";background:#fdf3e7;color:#3d2c00;font:14px/1.5 sans-serif;" +
-      "padding:10px 16px;display:flex;gap:12px;align-items:center;" +
+      "padding:10px 16px;display:flex;flex-wrap:wrap;gap:8px 12px;" +
+      "align-items:center;" +
       "border-bottom:2px solid #d97706;box-sizing:border-box;";
 
-    var msg = el(doc, "span", verdict.message);
-    msg.style.cssText = "flex:1;";
+    var msg = el(doc, "div");
+    msg.style.cssText = "flex:1 1 320px;min-width:0;";
+    String(verdict.message || "")
+      .split("\n")
+      .forEach(function (line) {
+        var lineEl = el(doc, "div", line);
+        lineEl.style.cssText = "overflow-wrap:anywhere;";
+        msg.appendChild(lineEl);
+      });
 
-    var moveBtn = el(doc, "button", "共有ワークスペースへ移動");
+    var buttons = el(doc, "div");
+    buttons.style.cssText =
+      "display:flex;flex-wrap:wrap;gap:8px;align-items:center;flex:none;";
+
+    // The panel is guidance, not the operation itself, and Loop has
+    // no move operation to name: the button says what it opens.
+    var moveBtn = el(doc, "button", "コピーの手順");
     moveBtn.type = "button";
     moveBtn.style.cssText =
       "background:#d97706;color:#fff;border:0;border-radius:6px;" +
-      "padding:6px 12px;cursor:pointer;font:inherit;white-space:nowrap;";
+      "padding:8px 14px;cursor:pointer;font:inherit;white-space:nowrap;";
     moveBtn.addEventListener("click", function () {
       if (typeof onMove === "function") onMove(verdict);
     });
@@ -61,15 +82,16 @@
     laterBtn.type = "button";
     laterBtn.style.cssText =
       "background:transparent;color:inherit;border:1px solid #d97706;" +
-      "border-radius:6px;padding:6px 12px;cursor:pointer;font:inherit;" +
+      "border-radius:6px;padding:8px 14px;cursor:pointer;font:inherit;" +
       "white-space:nowrap;";
     laterBtn.addEventListener("click", function () {
       removeById(doc, BANNER_ID);
     });
 
+    buttons.appendChild(moveBtn);
+    buttons.appendChild(laterBtn);
     bar.appendChild(msg);
-    bar.appendChild(moveBtn);
-    bar.appendChild(laterBtn);
+    bar.appendChild(buttons);
     doc.body.appendChild(bar);
     return bar;
   }
@@ -99,15 +121,19 @@
     return layer ? destination.name + "（" + layer + "）" : destination.name;
   }
 
-  // Guided move panel: destination choice, the procedure for that
-  // destination, and the stamp text with a copy button. The panel is
-  // deliberately non-modal and sits on the right, opposite Loop's
-  // page tree, because the procedure's first step is operating that
-  // tree's row menu while the guidance stays visible. It never
-  // clicks anything in the host page. model carries the merged
-  // destination list, the initial selection, and the first guide;
-  // handlers rebuild the guide on selection change, record the
-  // choice as the last used destination, and open the options page.
+  // Guided copy panel: destination choice, the procedure for that
+  // destination, and the stamp text with insert/copy buttons. The
+  // panel is deliberately non-modal and sits on the right, opposite
+  // Loop's page tree, because the procedure's first step is
+  // operating that tree's row menu while the guidance stays
+  // visible. It never clicks anything in the host page; the one
+  // host-page write it can request is inserting the stamp at the
+  // top of the page body, delegated to the onInsertStamp handler
+  // and reported only when the page itself confirms it. model
+  // carries the merged destination list, the initial selection, and
+  // the first guide; handlers rebuild the guide on selection
+  // change, record the choice as the last used destination, insert
+  // the stamp, and open the options page.
   function showMoveGuide(doc, model, handlers) {
     if (!model || !model.guide) return null;
     var callbacks = handlers || {};
@@ -265,7 +291,7 @@
       titleMark.style.cssText = "margin:4px 0;";
       body.appendChild(titleMark);
 
-      var stampLabel = el(doc, "label", "冒頭に貼る刻印文");
+      var stampLabel = el(doc, "label", "冒頭に入れる刻印文");
       stampLabel.htmlFor = MOVE_ID + "-stamp";
       stampLabel.style.cssText = "display:block;margin-bottom:4px;";
       body.appendChild(stampLabel);
@@ -280,27 +306,69 @@
         "border-radius:6px;resize:vertical;";
       body.appendChild(stamp);
 
-      var copyRow = el(doc, "div");
-      copyRow.style.cssText =
-        "display:flex;gap:10px;align-items:center;margin-top:6px;";
+      // Inserting the stamp at the top of the page body is the
+      // primary action; copying stays as the fallback for editors
+      // that refuse the insertion (user feedback, 2026-12-07). The
+      // insertion itself is the host page's DOM, so it is delegated
+      // to the onInsertStamp handler; this panel only reports the
+      // outcome it is told, never assumes success.
+      var stampRow = el(doc, "div");
+      stampRow.style.cssText =
+        "display:flex;flex-wrap:wrap;gap:8px;align-items:center;" +
+        "margin-top:6px;";
+      var insertBtn = el(doc, "button", "ページの先頭に挿入");
+      insertBtn.type = "button";
+      insertBtn.style.cssText =
+        "background:#d97706;color:#fff;border:0;border-radius:6px;" +
+        "padding:6px 12px;cursor:pointer;font:inherit;white-space:nowrap;";
       var copyBtn = el(doc, "button", "刻印文をコピー");
       copyBtn.type = "button";
       copyBtn.style.cssText =
-        "background:#d97706;color:#fff;border:0;border-radius:6px;" +
-        "padding:6px 12px;cursor:pointer;font:inherit;white-space:nowrap;";
-      var copyStatus = el(doc, "span");
-      copyStatus.setAttribute("aria-live", "polite");
-      copyStatus.style.cssText = "color:#475569;";
+        "background:transparent;color:inherit;border:1px solid #d97706;" +
+        "border-radius:6px;padding:6px 12px;cursor:pointer;font:inherit;" +
+        "white-space:nowrap;";
+      var stampStatus = el(doc, "span");
+      stampStatus.setAttribute("aria-live", "polite");
+      stampStatus.style.cssText = "color:#475569;flex:1 1 160px;min-width:0;";
+      insertBtn.addEventListener("click", function () {
+        if (typeof callbacks.onInsertStamp !== "function") {
+          stampStatus.textContent =
+            "挿入できませんでした。刻印文をコピーして、ページの先頭に貼ってください。";
+          return;
+        }
+        insertBtn.disabled = true;
+        stampStatus.textContent = "挿入しています…";
+        callbacks.onInsertStamp(
+          stamp.value,
+          guide.stampDetectionText || guide.stampText,
+          function (result) {
+            insertBtn.disabled = false;
+            if (result === "inserted") {
+              stampStatus.textContent =
+                "ページの先頭に挿入しました。リンク部分をコピー先ページのリンクに差し替えてください。";
+            } else if (result === "already") {
+              stampStatus.textContent =
+                "刻印文はすでにページの先頭に入っています。二重には入れませんでした。";
+            } else if (result === "empty") {
+              stampStatus.textContent = "刻印文が空です。";
+            } else {
+              stampStatus.textContent =
+                "挿入を確認できませんでした。ページの先頭を確認し、入っていなければ刻印文をコピーして貼ってください。";
+            }
+          },
+        );
+      });
       copyBtn.addEventListener("click", function () {
         copyStampText(doc, stamp, function (ok) {
-          copyStatus.textContent = ok
+          stampStatus.textContent = ok
             ? "コピーしました。"
             : "コピーできませんでした。刻印文を選択してコピーしてください。";
         });
       });
-      copyRow.appendChild(copyBtn);
-      copyRow.appendChild(copyStatus);
-      body.appendChild(copyRow);
+      stampRow.appendChild(insertBtn);
+      stampRow.appendChild(copyBtn);
+      stampRow.appendChild(stampStatus);
+      body.appendChild(stampRow);
 
       var stampNote = el(doc, "div", guide.stampNote);
       stampNote.style.cssText = "margin-top:6px;color:#64748b;font-size:12px;";

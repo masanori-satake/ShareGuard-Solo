@@ -17,6 +17,8 @@ const {
   decideShareMoment,
   isShareTriggerLabel,
   buildMoveGuide,
+  stampPresentNearTop,
+  buildStampInsertText,
   summarizeInventory,
 } = ctx.ShareGuardCore;
 
@@ -129,6 +131,19 @@ test("meeting note with unknown owner -> banner, owner-neutral copy", () => {
   assert.match(v.message, /この会議メモは個人の場所にあります/);
   assert.match(v.message, /紛失リスク/);
   assert.doesNotMatch(v.message, /あなたの|主催者/);
+  // The remedy is its own line, worded as copying: Loop has no move
+  // operation, so the banner must not promise one.
+  const lines = v.message.split("\n");
+  assert.equal(lines.length, 2);
+  assert.equal(
+    lines[0],
+    "この会議メモは個人の場所にあります。持ち主のアカウントが削除されると、共有している人全員がアクセスできなくなるおそれがあります（紛失リスク）。",
+  );
+  assert.equal(
+    lines[1],
+    "共有ワークスペースにコピーしてから共有すると、チームの資産として残ります。",
+  );
+  assert.doesNotMatch(v.message, /移して|移動/);
 });
 
 test("missing signals -> nothing", () => {
@@ -145,6 +160,8 @@ test("isShareTriggerLabel matches the share button/dialog labels exactly", () =>
   assert.equal(isShareTriggerLabel(" share "), true);
   assert.equal(isShareTriggerLabel("共有場所"), false);
   assert.equal(isShareTriggerLabel("共有ワークスペースへ移動"), false);
+  assert.equal(isShareTriggerLabel("コピーの手順を見る"), false);
+  assert.equal(isShareTriggerLabel("コピーの手順"), false);
   assert.equal(isShareTriggerLabel("SharePoint"), false);
   assert.equal(isShareTriggerLabel(""), false);
   assert.equal(isShareTriggerLabel(null), false);
@@ -156,8 +173,21 @@ test("share moment on a personal page -> banner", () => {
   assert.equal(v.action, "banner");
   assert.equal(v.kind, "share-moment");
   assert.equal(v.reason, "share-moment-personal");
-  assert.match(v.message, /このまま共有しても/);
+  assert.match(v.message, /このまま共有をすると/);
   assert.match(v.message, /紛失リスク/);
+  // Risk fact on line 1, remedy on its own line 2, worded as
+  // copying — "移してから" implied a move operation Loop lacks.
+  const lines = v.message.split("\n");
+  assert.equal(lines.length, 2);
+  assert.equal(
+    lines[0],
+    "このページは個人の場所にあります。このまま共有をすると、持ち主のアカウントが削除されると共有先の全員がアクセスできなくなるおそれがあります（紛失リスク）。",
+  );
+  assert.equal(
+    lines[1],
+    "共有ワークスペースにコピーしてから共有すると、チームの資産として残ります。",
+  );
+  assert.doesNotMatch(v.message, /移して|移動/);
 });
 
 test("share moment on a copilot page -> banner", () => {
@@ -226,6 +256,18 @@ test("move guide: page steps use the tree row copy item, never add", () => {
   assert.match(steps, /移動先として「プロジェクト共有ワークスペース」/);
   assert.match(steps, /タイトル先頭に「【複製済み】」/);
   assert.match(steps, /元ページは削除しません/);
+  // Edit lock right after stamping, named apart from the sharing
+  // permission change: copy -> confirm master -> stamp -> lock.
+  const stampAt = steps.indexOf("刻印文を入れます");
+  const editLockAt = steps.indexOf(
+    "「ページをロックする」を選び、すぐに編集を止めます",
+  );
+  const sharingLockAt = steps.indexOf(
+    "共有権限を、他のメンバーが編集できない状態",
+  );
+  assert.ok(stampAt >= 0 && editLockAt > stampAt && sharingLockAt > editLockAt);
+  assert.match(steps, /コピー元を誤って編集し続けると、コピー先と内容が食い違/);
+  assert.match(steps, /上記の編集ロックとは別です/);
   assert.match(g.caution, /「ワークスペースに追加」ではなく/);
   assert.match(g.caution, /実体と持ち主は個人側に残る/);
   assert.match(g.caution, /紛失リスクは解消しません/);
@@ -257,11 +299,17 @@ test("move guide: meeting note is an honest manual copy, source kept", () => {
   });
   assert.equal(g.isMeetingNote, true);
   assert.match(g.intro, /コピー用UIの場所は未確認/);
-  assert.match(g.intro, /手作業で内容を移す/);
+  assert.match(g.intro, /手作業で内容をコピーする/);
   const steps = g.steps.join("\n");
   assert.match(steps, /「プロジェクト共有ワークスペース」に新しいページ/);
   assert.match(steps, /内容を新しいページへコピー/);
   assert.match(steps, /元の会議メモのタイトル先頭に「【複製済み】」/);
+  assert.match(steps, /元の会議メモの編集を止めます/);
+  assert.match(
+    steps,
+    /「ページをロックする」があれば選びます（会議メモで使えるかは未確認です）/,
+  );
+  assert.match(steps, /上記の編集を止める操作とは別です/);
   assert.match(steps, /元の会議メモは削除しません/);
   assert.match(steps, /Teamsの会議からのリンクが切れる/);
   assert.doesNotMatch(steps, /ワークスペースにコピー/);
@@ -320,6 +368,130 @@ test("move guide: unknown surface -> no guide (never guess)", () => {
   assert.equal(buildMoveGuide({ surface: "unknown" }), null);
   assert.equal(buildMoveGuide(null), null);
   assert.equal(buildMoveGuide({}), null);
+});
+
+test("move guide: wording promises copying, never a move operation", () => {
+  for (const surface of ["loop-page", "copilot-page", "meeting-note"]) {
+    const g = buildMoveGuide({
+      surface,
+      destination: moveDestination,
+      date: "2026-12-07",
+    });
+    const text = [g.title, g.intro, g.caution || "", ...g.steps].join("\n");
+    assert.doesNotMatch(text, /移す|移して|へ移動/);
+    // The stamp step names the insert button and its copy fallback.
+    assert.match(text, /「ページの先頭に挿入」/);
+    assert.match(text, /入らない場合はコピーして貼ってください/);
+  }
+  const page = buildMoveGuide({
+    surface: "loop-page",
+    destination: moveDestination,
+    date: "2026-12-07",
+  });
+  assert.equal(page.title, "共有ワークスペースにコピーする手順");
+});
+
+// --- Stamp insertion judgement ---
+// The panel inserts the stamp at the top of the page body; content.js
+// owns the DOM write and only claims success when reading the page
+// back shows the stamp. These pure predicates decide both the
+// no-double-insert guard and the read-back verdict.
+
+const stamp =
+  "このページは 2026-12-07 に共有ワークスペース「チーム」へ複製されました。" +
+  "以後の編集は複製先で行ってください。複製先: 〈コピー先ページのリンクを貼る〉。";
+
+test("stamp present: exact head at the top of the page", () => {
+  assert.equal(stampPresentNearTop(stamp + "\n\n本文の最初の行", stamp), true);
+});
+
+test("stamp present: editor reflow (line breaks, spacing) still matches", () => {
+  const reflowed =
+    "このページは 2026-12-07 に共有ワークスペース「チーム」へ\n複製されました。 以後の編集は複製先で\n行ってください。複製先: 〈コピー先ページのリンクを貼る〉。\n\n本文の最初の行";
+  assert.equal(stampPresentNearTop(reflowed, stamp), true);
+});
+
+test("stamp present: absent stamp is not reported present", () => {
+  assert.equal(
+    stampPresentNearTop("本文の最初の行です。\n2行目です。", stamp),
+    false,
+  );
+  assert.equal(stampPresentNearTop("", stamp), false);
+  assert.equal(stampPresentNearTop(null, stamp), false);
+  assert.equal(stampPresentNearTop(stamp, ""), false);
+  assert.equal(stampPresentNearTop(stamp, null), false);
+});
+
+test("stamp present: the same words deep in the body are not the stamp", () => {
+  const deep = "あ".repeat(2000) + stamp;
+  assert.equal(stampPresentNearTop(deep, stamp), false);
+});
+
+test("stamp present: a short first line falls back to the whole stamp", () => {
+  const short = "複製済み\nこのページの正本は共有ワークスペースにあります。";
+  assert.equal(
+    stampPresentNearTop(
+      "複製済み このページの正本は共有ワークスペースにあります。",
+      short,
+    ),
+    true,
+  );
+  // The short first line alone, in unrelated text, must not match.
+  assert.equal(stampPresentNearTop("複製済みの資料一覧", short), false);
+});
+
+test("stamp present: an existing stamp is recognised on a later day", () => {
+  const stampedYesterday = stamp.replace("2026-12-07", "2026-12-06");
+  assert.equal(
+    stampPresentNearTop(stampedYesterday + "\n\n本文の最初の行", stamp),
+    true,
+  );
+});
+
+test("stamp present: a short stamp must stand as its own line", () => {
+  // The same words inside unrelated body text are not the stamp.
+  assert.equal(stampPresentNearTop("複製済みの資料一覧", "複製済み"), false);
+  assert.equal(stampPresentNearTop("資料は複製済みです", "複製済み"), false);
+  // As its own line at the top, it is.
+  assert.equal(
+    stampPresentNearTop("複製済み\n\n本文の最初の行", "複製済み"),
+    true,
+  );
+});
+
+test("stamp present: a line break inside the date still matches", () => {
+  const broken = stamp.replace("2026-12-07", "2026-\n12-06");
+  assert.equal(stampPresentNearTop(broken + "\n\n本文の最初の行", stamp), true);
+});
+
+test("stamp present: short first line matches on the whole stamp", () => {
+  const multi =
+    "複製済みのお知らせ\nこのページの正本は共有ワークスペースにあります。";
+  // Read back with the line break turned into a space.
+  const readBack =
+    "複製済みのお知らせ このページの正本は共有ワークスペースにあります。\n本文";
+  assert.equal(stampPresentNearTop(readBack, multi), true);
+});
+
+test("stamp present: short stamp ending at the search limit", () => {
+  const page = "あ".repeat(996) + "\n複製済み\n本文";
+  assert.equal(stampPresentNearTop(page, "複製済み"), true);
+});
+
+test("move guide: detection text is the unedited stamp", () => {
+  const g = buildMoveGuide({
+    surface: "loop-page",
+    destination: moveDestination,
+    date: "2026-12-07",
+  });
+  assert.equal(g.stampDetectionText, g.stampText);
+});
+
+test("stamp insert text: trimmed stamp plus a separating blank line", () => {
+  assert.equal(buildStampInsertText("  刻印文です。\n"), "刻印文です。\n\n");
+  assert.equal(buildStampInsertText(""), null);
+  assert.equal(buildStampInsertText("  \n "), null);
+  assert.equal(buildStampInsertText(null), null);
 });
 
 // --- Inventory (S4) ---

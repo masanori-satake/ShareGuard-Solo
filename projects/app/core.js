@@ -48,10 +48,16 @@
     // must not presume the viewer is the owner or the organiser — old
     // notes belong to whoever first opened them, new ones to the
     // organiser. Only the personal storage is asserted.
+    // The remedy sentence is its own line (the "\n"): the risk fact
+    // first, then what to do, starting on a fresh line so it is not
+    // buried at the end of a wrapped paragraph. The remedy is worded
+    // as copying, never moving — Loop has no move operation, only
+    // "ワークスペースにコピー", and "移してから" would promise an
+    // operation that does not exist (user feedback, 2026-12-07).
     meetingNotePersonal:
-      "この会議メモは個人の場所にあります。持ち主が替わると、共有している人全員がアクセスできなくなるおそれがあります（紛失リスク）。共有ワークスペースへコピーして残すと、チームの資産として残ります。",
+      "この会議メモは個人の場所にあります。持ち主のアカウントが削除されると、共有している人全員がアクセスできなくなるおそれがあります（紛失リスク）。\n共有ワークスペースにコピーしてから共有すると、チームの資産として残ります。",
     shareMoment:
-      "このページは個人の場所にあります。このまま共有しても、持ち主が替わると共有先全員がアクセスできなくなるおそれがあります（紛失リスク）。共有ワークスペースへ移してから共有すると、チームの資産として残ります。",
+      "このページは個人の場所にあります。このまま共有をすると、持ち主のアカウントが削除されると共有先の全員がアクセスできなくなるおそれがあります（紛失リスク）。\n共有ワークスペースにコピーしてから共有すると、チームの資産として残ります。",
     inventoryNote:
       "各ページが共有中かどうかは画面からは判定できないため、気になるページは個別に確認してください。会議メモはこの一覧に含まれません。",
   };
@@ -73,9 +79,9 @@
       );
     },
     meetingNotePersonal:
-      "These meeting notes live in a personal space. If the owner changes, everyone they are shared with may lose access (risk of loss). Copying them into a shared workspace keeps them as a team asset.",
+      "These meeting notes live in a personal space. If the owner's account is deleted, everyone they are shared with may lose access (risk of loss).\nCopying them into a shared workspace before sharing keeps them as a team asset.",
     shareMoment:
-      "This page lives in a personal space. Even if you share it as-is, everyone you share it with may lose access when the owner changes (risk of loss). Moving it to a shared workspace before sharing keeps it as a team asset.",
+      "This page lives in a personal space. If you share it as-is, everyone you share it with may lose access when the owner's account is deleted (risk of loss).\nCopying it into a shared workspace before sharing keeps it as a team asset.",
     inventoryNote:
       "Whether each page is shared cannot be determined from the screen, so check the pages that matter individually. Meeting notes are not included in this list.",
   };
@@ -297,9 +303,17 @@
     var stampStep =
       "元ページのタイトル先頭に「" +
       MOVE_TITLE_MARK +
-      "」を付け、冒頭に下の刻印文を貼ります。刻印文のリンク部分は、コピー先ページのリンクに差し替えます。";
+      "」を付け、冒頭に下の刻印文を入れます。刻印文はパネルの「ページの先頭に挿入」で入れられます（入らない場合はコピーして貼ってください）。刻印文のリンク部分は、コピー先ページのリンクに差し替えます。";
+    // Two different locks, kept apart in the wording: the page lock
+    // stops editing (so the source is not edited on by mistake after
+    // copying, diverging from the copy), while the sharing
+    // permission change narrows who can reach the source at all.
+    // The edit lock comes immediately after stamping, before anyone
+    // can wander back into the source and keep editing it.
+    var editLockStep =
+      "元ページの「…」メニューから「ページをロックする」を選び、すぐに編集を止めます。コピー元を誤って編集し続けると、コピー先と内容が食い違ってしまいます。";
     var lockStep =
-      "元ページの共有権限を、他のメンバーが編集できない状態に変更します。元ページは削除しません。";
+      "あわせて元ページの共有権限を、他のメンバーが編集できない状態に変更します。こちらは共有の範囲の話で、上記の編集ロックとは別です。元ページは削除しません。";
 
     var guide = {
       surface: surface,
@@ -311,8 +325,13 @@
         : "移動先が未登録です。設定画面の「移動先リスト」で共有ワークスペースを登録すると、ここで選べるようになります。未登録のままでも、下の一般形の手順は使えます。",
       titleMark: MOVE_TITLE_MARK,
       stampText: stampText,
+      // The unedited stamp is the detection key for an existing
+      // stamp. The panel lets the user edit stampText before
+      // inserting; that edited value must not become the only key,
+      // or an existing stamp would be missed and duplicated.
+      stampDetectionText: stampText,
       stampNote:
-        "刻印文は貼る前に編集できます。" +
+        "刻印文は入れる前に編集できます。" +
         MOVE_LINK_PLACEHOLDER +
         " の部分は、コピー先ページを開いてそのリンクに差し替えてください。",
       guidelineUrl: cleanGuideUrl(options.guidelineUrl),
@@ -321,19 +340,20 @@
     if (guide.isMeetingNote) {
       guide.title = "会議メモを共有ワークスペースへ残す手順";
       guide.intro =
-        "会議メモはページ一覧（ツリー）に入らず、コピー用UIの場所は未確認です。そのため、現時点では手作業で内容を移す案内です。拡張はLoopの画面を自動操作しません。";
+        "会議メモはページ一覧（ツリー）に入らず、コピー用UIの場所は未確認です。そのため、現時点では手作業で内容をコピーする案内です。拡張はLoopの画面を自動操作しません。";
       guide.caution = null;
       guide.steps = [
         destinationName + "に新しいページを作ります。",
         "この会議メモの内容を新しいページへコピーし、見出し・表・リンクなどが欠けていないか確認します。",
         "コピー先ページを開き、以後はそちらが正本になることを確認します。",
         stampStep.replace("元ページ", "元の会議メモ"),
-        "元の会議メモの共有権限を、他のメンバーが編集できない状態に変更します。元の会議メモは削除しません（Teamsの会議からのリンクが切れるため）。",
+        "元の会議メモの編集を止めます。「…」メニューに「ページをロックする」があれば選びます（会議メモで使えるかは未確認です）。コピー元を誤って編集し続けると、コピー先と内容が食い違ってしまいます。",
+        "あわせて元の会議メモの共有権限を、他のメンバーが編集できない状態に変更します。こちらは共有の範囲の話で、上記の編集を止める操作とは別です。元の会議メモは削除しません（Teamsの会議からのリンクが切れるため）。",
       ];
       return guide;
     }
 
-    guide.title = "共有ワークスペースへ移す手順";
+    guide.title = "共有ワークスペースにコピーする手順";
     guide.intro =
       "拡張はLoopの画面を自動操作しません。次の順に操作してください。";
     guide.caution =
@@ -346,9 +366,118 @@
         : "移動先の共有ワークスペースを選びます。",
       "コピー先ページを開き、内容がそろっていて、以後はそちらが正本になることを確認します。",
       stampStep,
+      editLockStep,
       lockStep,
     ];
     return guide;
+  }
+
+  // Stamp insertion. The panel's primary action inserts the stamp at
+  // the top of the page body instead of copying it to the clipboard
+  // (user feedback, 2026-12-07: inserting where it belongs is more
+  // intuitive than copy-then-paste). The DOM work lives in
+  // content.js; the judgement of whether the stamp is already there
+  // — before inserting (never insert twice) and after (only claim
+  // success when the page itself shows it) — is pure and lives here.
+  // Matching is on the stamp's first line, whitespace-normalised,
+  // because editors reflow line breaks and the read-back text rarely
+  // matches the inserted text byte for byte.
+  function normalizeStampDates(text) {
+    // The stamp carries the copy date, but an existing stamp must
+    // still be recognised when the panel is opened on a later day.
+    // Dates therefore never take part in the match.
+    return text
+      .replace(/\d{4}\s*[-/.]\s*\d{1,2}\s*[-/.]\s*\d{1,2}/g, "{date}")
+      .replace(/\d{4}\s*年\s*\d{1,2}\s*月\s*\d{1,2}\s*日/g, "{date}");
+  }
+
+  function normalizeStampText(text) {
+    if (typeof text !== "string") return "";
+    // Whitespace is removed, not collapsed: in Japanese text an
+    // editor's line break may read back with or without a space
+    // where the stamp has none, and either form must match.
+    return normalizeStampDates(text).replace(/[\s　]+/g, "");
+  }
+
+  function stampHead(stampText) {
+    if (typeof stampText !== "string") return "";
+    var lines = stampText.split(/\r?\n/);
+    for (var i = 0; i < lines.length; i++) {
+      var line = normalizeStampText(lines[i]);
+      if (line) {
+        // A short first line (a terse org template) is not specific
+        // enough on its own, and its end boundary may read back as
+        // a space rather than a line break; match the whole stamp
+        // then, so recognition does not depend on that boundary.
+        return line.length >= 20
+          ? line.slice(0, 60)
+          : normalizeStampText(stampText).slice(0, 60);
+      }
+    }
+    return "";
+  }
+
+  // Is the stamp already near the top of the page text? Only the
+  // head of the page is searched: the stamp belongs at the very top,
+  // and the same words deep in the body are not the stamp.
+  function stampPresentNearTop(pageText, stampText) {
+    var head = stampHead(stampText);
+    if (!head || typeof pageText !== "string") return false;
+    // Compact the page text the same way as the stamp, but remember
+    // where line/block boundaries fall. A long head is specific
+    // enough to match anywhere near the top; a short stamp must
+    // stand as its own line or block, or unrelated body text that
+    // merely contains the same words would count as stamped.
+    var text = normalizeStampDates(pageText);
+    var compact = "";
+    var boundaries = { 0: true };
+    var atBoundary = true;
+    for (var i = 0; i < text.length && compact.length < 1000; i++) {
+      var ch = text[i];
+      if (ch === "\n" || ch === "\r") {
+        boundaries[compact.length] = true;
+        atBoundary = true;
+      } else if (/[\s　]/.test(ch)) {
+        continue;
+      } else {
+        if (atBoundary) boundaries[compact.length] = true;
+        compact += ch;
+        atBoundary = false;
+      }
+    }
+    if (i >= text.length) {
+      boundaries[compact.length] = true;
+    } else if (compact.length >= 1000) {
+      // A stamp ending exactly at the search limit still counts as
+      // its own line when what follows is a line break or the end.
+      var j = i;
+      while (j < text.length && /[ \t　]/.test(text[j])) j++;
+      if (j >= text.length || text[j] === "\n" || text[j] === "\r") {
+        boundaries[compact.length] = true;
+      }
+    }
+    var from = 0;
+    for (;;) {
+      var index = compact.indexOf(head, from);
+      if (index < 0) return false;
+      if (
+        head.length >= 20 ||
+        (boundaries[index] && boundaries[index + head.length])
+      ) {
+        return true;
+      }
+      from = index + 1;
+    }
+  }
+
+  // The text actually inserted: the stamp as edited in the panel,
+  // followed by a blank line so the existing first line does not run
+  // into it. Returns null for an empty stamp — nothing to insert.
+  function buildStampInsertText(stampText) {
+    if (typeof stampText !== "string") return null;
+    var trimmed = stampText.replace(/^\s+/, "").replace(/\s+$/, "");
+    if (!trimmed) return null;
+    return trimmed + "\n\n";
   }
 
   // Inventory (S4): pages observed together in Loop's page tree while
@@ -409,6 +538,8 @@
     decideShareMoment: decideShareMoment,
     isShareTriggerLabel: isShareTriggerLabel,
     buildMoveGuide: buildMoveGuide,
+    stampPresentNearTop: stampPresentNearTop,
+    buildStampInsertText: buildStampInsertText,
     summarizeInventory: summarizeInventory,
     MESSAGES: MESSAGES,
     MESSAGES_EN: MESSAGES_EN,

@@ -22,15 +22,18 @@
 // not expose sharing state and does not contain meeting notes; the
 // panel copy says both bounds plainly.
 //
-// Guided move flow: the banner's move button opens a panel with the
-// merged destination list (org layer minus hidden, plus personal
-// additions; last used preselected), the procedure for the chosen
-// destination, and the stamp text. The extension never operates
-// Loop's UI — "ワークスペースにコピー" lives in the page tree's row
-// menu beside the look-alike "ワークスペースに追加" (workplace
-// probing, 2026-12-07), so the guidance names that menu and separates
-// the two. Choosing a destination records it as last used, the one
-// personal preference the stateless principle allows here.
+// Guided copy flow: the banner's "コピーの手順" button opens a
+// panel with the merged destination list (org layer minus hidden,
+// plus personal additions; last used preselected), the procedure
+// for the chosen destination, and the stamp text. The extension
+// never operates Loop's menus — "ワークスペースにコピー" lives in
+// the page tree's row menu beside the look-alike
+// "ワークスペースに追加" (workplace probing, 2026-12-07), so the
+// guidance names that menu and separates the two. The one write it
+// offers is inserting the stamp at the top of the page body when
+// the user presses that button, verified by reading the page back.
+// Choosing a destination records it as last used, the one personal
+// preference the stateless principle allows here.
 (function () {
   "use strict";
 
@@ -233,6 +236,143 @@
     );
   }
 
+  // --- Stamp insertion -------------------------------------------------
+  // The panel's primary stamp action: insert the stamp at the top of
+  // the page body, instead of copy-then-paste (user feedback,
+  // 2026-12-07). This is the extension's only write into the host
+  // page, and it happens only on that button press. Whether Loop's
+  // editor accepts a synthetic insertText is unverified on a real
+  // page, so success is claimed only when reading the editor back
+  // shows the stamp near the top; anything else reports failure and
+  // the panel points at the copy fallback. An editor that reverts
+  // the DOM write (controlled-editor behaviour) therefore reads as
+  // failure, not as a silent no-op.
+  var STAMP_VERIFY_DELAY_MS = 400;
+
+  function isExtensionUi(node) {
+    return !!(
+      node &&
+      typeof node.closest === "function" &&
+      node.closest('[id^="shareguard-"]')
+    );
+  }
+
+  // The page-body editor among the page's editable regions. The
+  // title field is typically editable too and must not receive the
+  // stamp, so title/search-labelled regions are excluded and the
+  // largest remaining region wins — the body dwarfs the title.
+  function findStampEditor(doc) {
+    var nodes = doc.querySelectorAll(
+      '[contenteditable="true"], [contenteditable=""], ' +
+        '[contenteditable="plaintext-only"]',
+    );
+    var best = null;
+    var bestArea = 0;
+    for (var i = 0; i < nodes.length; i++) {
+      var node = nodes[i];
+      if (isExtensionUi(node)) continue;
+      var label =
+        (typeof node.getAttribute === "function" &&
+          node.getAttribute("aria-label")) ||
+        "";
+      if (/タイトル|title|検索|search/i.test(label)) continue;
+      var rects =
+        typeof node.getClientRects === "function" ? node.getClientRects() : [];
+      if (!rects.length) continue;
+      var area = rects[0].width * rects[0].height;
+      if (area > bestArea) {
+        best = node;
+        bestArea = area;
+      }
+    }
+    return best;
+  }
+
+  function editorHeadText(editor) {
+    var text =
+      typeof editor.innerText === "string"
+        ? editor.innerText
+        : editor.textContent || "";
+    return text.slice(0, 4000);
+  }
+
+  function placeCaretAtEditorStart(doc, editor) {
+    editor.focus();
+    var selection = doc.getSelection && doc.getSelection();
+    if (!selection) return false;
+    var range = doc.createRange();
+    // The start boundary of the editor itself, not the first text
+    // node: leading empty blocks or non-text content must not push
+    // the stamp below the top of the body.
+    range.setStart(editor, 0);
+    range.collapse(true);
+    selection.removeAllRanges();
+    selection.addRange(range);
+    return true;
+  }
+
+  // stampText is what gets inserted (as edited in the panel);
+  // detectionText is the unedited stamp used to recognise an
+  // existing one. They are kept apart so editing the stamp in the
+  // panel cannot hide an existing stamp and duplicate it.
+  // done(result): "inserted" | "already" | "empty" | "failed".
+  function insertStamp(stampText, detectionText, done) {
+    var core = window.ShareGuardCore;
+    var finished = false;
+    function finish(result) {
+      if (!finished) {
+        finished = true;
+        done(result);
+      }
+    }
+    if (!core || typeof core.buildStampInsertText !== "function") {
+      finish("failed");
+      return;
+    }
+    var insertText = core.buildStampInsertText(stampText);
+    if (!insertText) {
+      finish("empty");
+      return;
+    }
+    var editor = findStampEditor(document);
+    if (!editor) {
+      finish("failed");
+      return;
+    }
+    var headText = editorHeadText(editor);
+    if (
+      core.stampPresentNearTop(headText, detectionText) ||
+      core.stampPresentNearTop(headText, stampText)
+    ) {
+      finish("already");
+      return;
+    }
+    try {
+      if (!placeCaretAtEditorStart(document, editor)) {
+        finish("failed");
+        return;
+      }
+      // execCommand insertText is the path rich-text editors are
+      // built to receive: Chromium fires beforeinput/input for it,
+      // so framework editors can apply it to their model. Its
+      // return value is not trusted either way — the read-back
+      // below is the verdict.
+      document.execCommand("insertText", false, insertText);
+    } catch (e) {
+      finish("failed");
+      return;
+    }
+    setTimeout(function () {
+      var present = false;
+      try {
+        present = core.stampPresentNearTop(editorHeadText(editor), stampText);
+      } catch (e) {
+        present = false;
+      }
+      finish(present ? "inserted" : "failed");
+    }, STAMP_VERIFY_DELAY_MS);
+  }
+
   function onMoveGuide(verdict) {
     var core = window.ShareGuardCore;
     var UI = window.ShareGuardUI;
@@ -276,6 +416,7 @@
         {
           buildGuide: buildGuide,
           onDestinationChange: recordLastUsedDestination,
+          onInsertStamp: insertStamp,
           onOpenOptions: openOptionsPage,
         },
       );
