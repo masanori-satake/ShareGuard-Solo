@@ -12,8 +12,13 @@ const source = readFileSync(
 );
 const ctx = vm.createContext({});
 vm.runInContext(source, ctx);
-const { decide, decideShareMoment, isShareTriggerLabel, summarizeInventory } =
-  ctx.ShareGuardCore;
+const {
+  decide,
+  decideShareMoment,
+  isShareTriggerLabel,
+  buildMoveGuide,
+  summarizeInventory,
+} = ctx.ShareGuardCore;
 
 const base = {
   surface: "loop-page",
@@ -192,6 +197,128 @@ test("share moment with unknown surface or no signals -> nothing", () => {
   assert.equal(decideShareMoment({}).action, "none");
 });
 
+// --- Guided move flow ---
+// Probe K (workplace tenant, 2026-12-07): "ワークスペースにコピー"
+// exists only in the page tree's row menu, beside "ワークスペースに
+// 追加" (a link reference that leaves the owner unchanged). Page and
+// Copilot Page "…" menus have no copy item; meeting notes are not in
+// the tree and their copy UI location is unconfirmed.
+
+const moveDestination = {
+  id: "team-ws",
+  name: "プロジェクト共有ワークスペース",
+  url: "https://loop.cloud.microsoft/example-workspace",
+  layer: "org",
+};
+
+test("move guide: page steps use the tree row copy item, never add", () => {
+  const g = buildMoveGuide({
+    surface: "loop-page",
+    destination: moveDestination,
+    date: "2026-12-07",
+    pageTitle: "週次定例の議事録まとめ",
+  });
+  assert.equal(g.destinationRegistered, true);
+  assert.equal(g.isMeetingNote, false);
+  const steps = g.steps.join("\n");
+  assert.match(steps, /左の一覧（ページ一覧）で、このページの行の「…」/);
+  assert.match(steps, /「ワークスペースにコピー」を選びます/);
+  assert.match(steps, /移動先として「プロジェクト共有ワークスペース」/);
+  assert.match(steps, /タイトル先頭に「【複製済み】」/);
+  assert.match(steps, /元ページは削除しません/);
+  assert.match(g.caution, /「ワークスペースに追加」ではなく/);
+  assert.match(g.caution, /実体と持ち主は個人側に残る/);
+  assert.match(g.caution, /紛失リスクは解消しません/);
+  assert.match(g.stampText, /2026-12-07/);
+  assert.match(g.stampText, /共有ワークスペース「プロジェクト共有ワークスペース」/);
+  assert.match(g.stampText, /〈コピー先ページのリンクを貼る〉/);
+  assert.match(g.stampText, /このページはマスターではありません/);
+});
+
+test("move guide: copilot page follows the same tree-row procedure", () => {
+  const g = buildMoveGuide({
+    surface: "copilot-page",
+    destination: moveDestination,
+    date: "2026-12-07",
+  });
+  assert.equal(g.surface, "copilot-page");
+  assert.match(g.steps.join("\n"), /「ワークスペースにコピー」/);
+  assert.match(g.caution, /「ワークスペースに追加」ではなく/);
+});
+
+test("move guide: meeting note is an honest manual copy, source kept", () => {
+  const g = buildMoveGuide({
+    surface: "meeting-note",
+    destination: moveDestination,
+    date: "2026-12-07",
+  });
+  assert.equal(g.isMeetingNote, true);
+  assert.match(g.intro, /コピー用UIの場所は未確認/);
+  assert.match(g.intro, /手作業で内容を移す/);
+  const steps = g.steps.join("\n");
+  assert.match(steps, /「プロジェクト共有ワークスペース」に新しいページ/);
+  assert.match(steps, /内容を新しいページへコピー/);
+  assert.match(steps, /元の会議メモのタイトル先頭に「【複製済み】」/);
+  assert.match(steps, /元の会議メモは削除しません/);
+  assert.match(steps, /Teamsの会議からのリンクが切れる/);
+  assert.doesNotMatch(steps, /ワークスペースにコピー/);
+});
+
+test("move guide: no destination registered -> generic steps plus how to register", () => {
+  const g = buildMoveGuide({
+    surface: "loop-page",
+    destination: null,
+    date: "2026-12-07",
+  });
+  assert.equal(g.destinationRegistered, false);
+  assert.equal(g.destination, null);
+  assert.match(g.destinationNote, /移動先が未登録です/);
+  assert.match(g.destinationNote, /設定画面の「移動先リスト」/);
+  assert.match(g.steps.join("\n"), /移動先の共有ワークスペースを選びます/);
+  assert.match(g.stampText, /共有ワークスペースへ複製されました/);
+});
+
+test("move guide: stamp template placeholders expand, unknown ones stay", () => {
+  const g = buildMoveGuide({
+    surface: "loop-page",
+    destination: moveDestination,
+    date: "2026-12-07",
+    pageTitle: "企画ドラフト",
+    sourceUrl: "https://loop.cloud.microsoft/example-source",
+    stampTemplate:
+      "{date} {title} -> {destinationName} ({destinationUrl} / {url}) 正本: {link} 元: {sourceUrl} {unknown}",
+  });
+  assert.equal(
+    g.stampText,
+    "2026-12-07 企画ドラフト -> プロジェクト共有ワークスペース " +
+      "(https://loop.cloud.microsoft/example-workspace / " +
+      "https://loop.cloud.microsoft/example-workspace) " +
+      "正本: 〈コピー先ページのリンクを貼る〉 " +
+      "元: https://loop.cloud.microsoft/example-source {unknown}",
+  );
+});
+
+test("move guide: guideline URL is kept only when https", () => {
+  const ok = buildMoveGuide({
+    surface: "loop-page",
+    destination: moveDestination,
+    guidelineUrl: "https://example.com/guide",
+  });
+  assert.equal(ok.guidelineUrl, "https://example.com/guide");
+  const bad = buildMoveGuide({
+    surface: "loop-page",
+    destination: moveDestination,
+    guidelineUrl: "http://example.com/guide",
+  });
+  assert.equal(bad.guidelineUrl, null);
+});
+
+test("move guide: unknown surface -> no guide (never guess)", () => {
+  assert.equal(buildMoveGuide({ surface: "unknown" }), null);
+  assert.equal(buildMoveGuide(null), null);
+  assert.equal(buildMoveGuide({}), null);
+});
+
 // --- Inventory (S4) ---
 // The page tree exposes title and type only (workplace probing,
 // 2026-12-07): sharing state is not in the screen, and meeting notes
@@ -211,7 +338,10 @@ test("inventory: counts pages by type, tree order kept", () => {
   assert.equal(s.total, 5);
   assert.equal(s.rendered, 5);
   assert.equal(s.treeCount, 5);
-  assert.equal(s.setsize, null);
+  // The declared total is reported as read even when the whole tree
+  // rendered; null would make a complete read look like a missing
+  // signal in diagnostics (real-machine check, 2026-12-07).
+  assert.equal(s.setsize, 5);
   assert.equal(s.partial, false);
   assert.deepEqual(JSON.parse(JSON.stringify(s.counts)), {
     page: 2,
@@ -244,8 +374,19 @@ test("inventory: rendered fewer than the declared total -> partial", () => {
 test("inventory: a declared total below the rendered count never shrinks it", () => {
   const s = summarizeInventory(inventoryEntries, 2);
   assert.equal(s.total, 5);
-  assert.equal(s.setsize, null);
+  // setsize still reports the tree's own declaration; only the
+  // displayed total refuses to shrink below what rendered.
+  assert.equal(s.setsize, 2);
   assert.equal(s.partial, false);
+});
+
+test("inventory: no declared total -> setsize stays null", () => {
+  for (const declared of [null, undefined, 0, -1, "125"]) {
+    const s = summarizeInventory(inventoryEntries, declared);
+    assert.equal(s.total, 5);
+    assert.equal(s.setsize, null);
+    assert.equal(s.partial, false);
+  }
 });
 
 test("inventory: empty or missing input -> empty summary", () => {

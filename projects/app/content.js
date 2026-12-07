@@ -21,7 +21,16 @@
 // the personal space, read from the tree at click time. The tree does
 // not expose sharing state and does not contain meeting notes; the
 // panel copy says both bounds plainly.
-// Step 1: the move button is a placeholder; the move flow is a later step.
+//
+// Guided move flow: the banner's move button opens a panel with the
+// merged destination list (org layer minus hidden, plus personal
+// additions; last used preselected), the procedure for the chosen
+// destination, and the stamp text. The extension never operates
+// Loop's UI — "ワークスペースにコピー" lives in the page tree's row
+// menu beside the look-alike "ワークスペースに追加" (workplace
+// probing, 2026-12-07), so the guidance names that menu and separates
+// the two. Choosing a destination records it as last used, the one
+// personal preference the stateless principle allows here.
 (function () {
   "use strict";
 
@@ -32,7 +41,8 @@
 
   function loadSettings(callback) {
     // Fixture pages opened from a plain local server have no chrome.* APIs;
-    // there the diagnostics flag comes from ?sg-diagnostics=1 instead.
+    // there the diagnostics flag comes from ?sg-diagnostics=1 instead,
+    // and the move panel shows its no-destination form.
     if (
       typeof chrome === "undefined" ||
       !chrome.storage ||
@@ -40,30 +50,60 @@
     ) {
       var on = /[?&]sg-diagnostics=1(&|$)/.test(location.search);
       var inventoryButton = !/[?&]sg-inventory=0(&|$)/.test(location.search);
-      callback({ diagnostics: on, inventoryButton: inventoryButton });
+      callback({
+        diagnostics: on,
+        inventoryButton: inventoryButton,
+        destinations: null,
+        move: {
+          destinations: [],
+          selectedId: null,
+          stampTemplate: null,
+          guidelineUrl: null,
+        },
+        canOpenOptions: false,
+      });
       return;
     }
     chrome.storage.local.get([SETTINGS_KEY, ORG_KEY], function (items) {
       var saved = (items && items[SETTINGS_KEY]) || {};
+      var orgState = (items && items[ORG_KEY]) || null;
+      var S = window.ShareGuardSettings;
+      var personal = S ? S.normalizePersonal(saved) : null;
+      var orgSettings =
+        orgState && orgState.settings ? orgState.settings : null;
+      var merged =
+        S && personal
+          ? S.mergeDestinations(orgSettings, personal)
+          : { items: [], initialId: null };
       callback({
         diagnostics: !!saved.diagnostics,
         inventoryButton: saved.inventoryButton !== false,
-        destinations: summarizeDestinations(saved, items && items[ORG_KEY]),
+        destinations: summarizeDestinations(merged, orgState),
+        move: {
+          destinations: merged.items,
+          selectedId: merged.initialId,
+          stampTemplate:
+            orgSettings && orgSettings.stampTemplate
+              ? orgSettings.stampTemplate
+              : null,
+          guidelineUrl:
+            orgSettings && orgSettings.guidelineUrl
+              ? orgSettings.guidelineUrl
+              : null,
+        },
+        canOpenOptions: !!(
+          chrome.runtime && typeof chrome.runtime.sendMessage === "function"
+        ),
       });
     });
   }
 
   // The merged destination list (org layer minus hidden, plus personal
-  // additions) as a one-line summary for the diagnostics panel: it proves
-  // the settings pipeline reached the page without rendering the list
-  // itself here (the banner's move flow is a later step).
-  function summarizeDestinations(personalRecord, orgState) {
-    var S = window.ShareGuardSettings;
-    if (!S) return null;
-    var personal = S.normalizePersonal(personalRecord);
-    var orgSettings = orgState && orgState.settings ? orgState.settings : null;
-    var merged = S.mergeDestinations(orgSettings, personal);
-    if (merged.items.length === 0) return null;
+  // additions) as a one-line summary for the diagnostics panel: it
+  // proves the settings pipeline reached the page. The list itself is
+  // rendered only in the move panel, at click time.
+  function summarizeDestinations(merged, orgState) {
+    if (!merged || merged.items.length === 0) return null;
     var orgCount = 0;
     merged.items.forEach(function (d) {
       if (d.layer === "org") orgCount++;
@@ -106,20 +146,147 @@
   // Share-moment state, per page view (reset on URL change). Nothing is
   // persisted: dismissal lives only in these variables.
   var currentSignals = null;
+  var currentRaw = null;
   var shareMomentShown = false;
   var shareMomentActive = false;
   var lastShareTrigger = null;
 
-  function onMovePlaceholder() {
-    // TODO (later step): open the move flow with the destination list.
-    console.info("[ShareGuard-Solo] move requested (not implemented yet)");
+  function localDateString(now) {
+    function pad(n) {
+      return (n < 10 ? "0" : "") + n;
+    }
+    return (
+      now.getFullYear() +
+      "-" +
+      pad(now.getMonth() + 1) +
+      "-" +
+      pad(now.getDate())
+    );
+  }
+
+  // The surface the move guidance is for. The banner only fires on a
+  // judged surface, so this is the current read, with the verdict
+  // kind as a meeting-note fallback; anything else stays silent
+  // rather than guessing a procedure.
+  function moveSurface(verdict) {
+    var surface = currentSignals && currentSignals.surface;
+    if (
+      surface === "loop-page" ||
+      surface === "copilot-page" ||
+      surface === "meeting-note"
+    ) {
+      return surface;
+    }
+    if (verdict && /^meeting-note-/.test(verdict.kind || "")) {
+      return "meeting-note";
+    }
+    return null;
+  }
+
+  function recordLastUsedDestination(destination) {
+    var S = window.ShareGuardSettings;
+    if (
+      !S ||
+      !destination ||
+      !destination.id ||
+      typeof chrome === "undefined" ||
+      !chrome.storage ||
+      !chrome.storage.local
+    ) {
+      return;
+    }
+    // Re-read before writing so a preference changed in the options
+    // page meanwhile is not overwritten by a stale snapshot.
+    chrome.storage.local.get([SETTINGS_KEY], function (items) {
+      var saved = (items && items[SETTINGS_KEY]) || {};
+      var personal = S.recordLastUsedDestination(
+        S.normalizePersonal(saved),
+        destination.id,
+      );
+      var update = {};
+      update[SETTINGS_KEY] = {
+        diagnostics: !!saved.diagnostics,
+        inventoryButton: personal.inventoryButton !== false,
+        destinations: personal.destinations,
+        hiddenOrgIds: personal.hiddenOrgIds,
+        lastUsedId: personal.lastUsedId,
+      };
+      chrome.storage.local.set(update);
+    });
+  }
+
+  function openOptionsPage() {
+    if (
+      typeof chrome === "undefined" ||
+      !chrome.runtime ||
+      typeof chrome.runtime.sendMessage !== "function"
+    ) {
+      return;
+    }
+    // Content scripts cannot call chrome.runtime.openOptionsPage;
+    // the background worker owns that call.
+    chrome.runtime.sendMessage(
+      { type: "shareguard-open-options" },
+      function () {
+        void (chrome.runtime && chrome.runtime.lastError);
+      },
+    );
+  }
+
+  function onMoveGuide(verdict) {
+    var core = window.ShareGuardCore;
+    var UI = window.ShareGuardUI;
+    if (!core || !UI || typeof core.buildMoveGuide !== "function") return;
+    var surface = moveSurface(verdict);
+    if (!surface) return;
+    // Settings are read fresh at click time: destinations may have
+    // been registered (or the org list refetched) since page load.
+    loadSettings(function (settings) {
+      var move = settings.move || { destinations: [], selectedId: null };
+      var destinations = move.destinations || [];
+      var selected = null;
+      destinations.forEach(function (destination) {
+        if (move.selectedId && destination.id === move.selectedId) {
+          selected = destination;
+        }
+      });
+      if (!selected && destinations.length > 0) selected = destinations[0];
+
+      function buildGuide(destination) {
+        return core.buildMoveGuide({
+          surface: surface,
+          destination: destination,
+          stampTemplate: move.stampTemplate,
+          guidelineUrl: move.guidelineUrl,
+          date: localDateString(new Date()),
+          pageTitle:
+            (currentRaw && currentRaw.pageTitle) || document.title || null,
+          sourceUrl: location.href,
+        });
+      }
+
+      UI.showMoveGuide(
+        document,
+        {
+          destinations: destinations,
+          selectedId: selected ? selected.id : null,
+          guide: buildGuide(selected),
+          canOpenOptions: !!settings.canOpenOptions,
+        },
+        {
+          buildGuide: buildGuide,
+          onDestinationChange: recordLastUsedDestination,
+          onOpenOptions: openOptionsPage,
+        },
+      );
+    });
   }
 
   function render(adapter, result, verdict, settings, inventorySummary) {
     var UI = window.ShareGuardUI;
     if (!UI) return;
     if (verdict.action === "banner") {
-      UI.showBanner(document, verdict, onMovePlaceholder);
+      UI.showBanner(document, verdict, onMoveGuide);
     } else if (!shareMomentActive) {
       UI.removeById(document, UI.IDS.banner);
     }
@@ -227,6 +394,7 @@
     if (!adapter) return;
     var result = adapter.readSignals(document);
     currentSignals = result.signals;
+    currentRaw = result.raw || null;
     if (result.raw && typeof result.raw === "object") {
       result.raw.shareMomentTrigger = lastShareTrigger;
     }
@@ -271,6 +439,10 @@
         document,
         window.ShareGuardUI.IDS.inventory,
       );
+      window.ShareGuardUI.removeById(
+        document,
+        window.ShareGuardUI.IDS.moveGuide,
+      );
     }
     evaluate();
   }
@@ -306,7 +478,7 @@
     if (verdict && verdict.action === "banner" && window.ShareGuardUI) {
       shareMomentShown = true;
       shareMomentActive = true;
-      window.ShareGuardUI.showBanner(document, verdict, onMovePlaceholder);
+      window.ShareGuardUI.showBanner(document, verdict, onMoveGuide);
     }
   }
 

@@ -241,6 +241,14 @@
     <div class="field">
       <label for="draft-stamp">刻印文言（コピー元に残す注意書き）</label><br />
       <textarea id="draft-stamp" class="wide" rows="3"></textarea>
+      <p class="note">
+        空欄なら既定文を使います。使える差し込み:
+        <code>{date}</code>（日付）、<code>{title}</code>（ページ名）、
+        <code>{destinationName}</code>（移動先名）、
+        <code>{destinationUrl}</code>（移動先 URL）、
+        <code>{sourceUrl}</code>（元ページのリンク）、
+        <code>{link}</code>（コピー先ページのリンクを貼る場所）。
+      </p>
     </div>
     <div class="field">
       <label for="draft-guideline">ガイドラインの URL（https）</label><br />
