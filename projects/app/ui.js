@@ -1,5 +1,6 @@
 // ShareGuard-Solo UI: the extension's own DOM only (banner, subtle note,
-// diagnostics panel). Nothing here reads or anchors into the host page's
+// inventory button/panel, diagnostics panel). Nothing here reads or
+// anchors into the host page's
 // own UI; positions are fixed slots owned by this extension.
 //
 // Slot convention (spec memo): the main notice is a top banner, which does
@@ -15,6 +16,7 @@
   var SUBTLE_ID = "shareguard-subtle";
   var DIAG_ID = "shareguard-diagnostics";
   var INVENTORY_ID = "shareguard-inventory";
+  var INVENTORY_BUTTON_ID = "shareguard-inventory-button";
 
   function el(doc, tag, text) {
     var node = doc.createElement(tag);
@@ -86,35 +88,51 @@
     return note;
   }
 
-  // Inventory panel (S4): the at-risk pages found on a list screen, most
-  // urgent first, with the pages that need nothing counted below. Built
-  // only from what the list screen itself showed. Top-left, under where
-  // the banner would sit; the close button dismisses it.
-  function kindLabel(item) {
-    if (item.kind === "personal-shared") return "個人スペース × 共有中";
-    if (item.kind === "share-moment") return "個人スペース（共有の瞬間）";
-    if (item.kind === "meeting-note-personal")
-      return "会議メモ（個人スペース）";
-    if (item.kind === "meeting-note-self")
-      return "会議メモ（自分の個人スペース）";
-    if (item.kind === "meeting-note-other") {
-      return (
-        "会議メモ（" +
-        (item.ownerName ? item.ownerName + " さん" : "他のメンバー") +
-        "の個人スペース）"
-      );
-    }
-    return item.reason || "";
+  // Inventory button (S4): a quiet entry point in the bottom-left dock.
+  // It only opens the panel; the panel reads the page tree at click
+  // time (content.js owns that wiring).
+  function showInventoryButton(doc, onOpen) {
+    removeById(doc, INVENTORY_BUTTON_ID);
+    var btn = el(doc, "button", "棚卸し");
+    btn.id = INVENTORY_BUTTON_ID;
+    btn.type = "button";
+    btn.style.cssText =
+      "position:fixed;left:16px;bottom:16px;z-index:" +
+      Z +
+      ";background:#fff;color:#1f2a37;font:13px/1.5 sans-serif;" +
+      "border:1px solid #94a3b8;border-radius:999px;padding:6px 14px;" +
+      "cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.12);" +
+      "box-sizing:border-box;";
+    btn.addEventListener("click", function () {
+      if (typeof onOpen === "function") onOpen();
+    });
+    doc.body.appendChild(btn);
+    return btn;
   }
 
+  function inventoryTypeLabel(type) {
+    if (type === "copilot") return "Copilot Page";
+    if (type === "page") return "通常ページ";
+    return "その他";
+  }
+
+  // Inventory panel (S4): the pages sitting in the personal space, as
+  // read from Loop's page tree. Sharing state is not exposed in the
+  // screen (workplace probing, 2026-12-07), so the headline counts
+  // personal-space pages honestly and the footnote says what cannot
+  // be determined. Meeting notes are not in the tree and are named as
+  // excluded. Rows are titles only — no navigation in this version.
   function showInventory(doc, summary) {
     removeById(doc, INVENTORY_ID);
     var panel = el(doc, "div");
     panel.id = INVENTORY_ID;
+    panel.setAttribute("role", "dialog");
+    panel.setAttribute("aria-label", "棚卸し");
     panel.style.cssText =
       "position:fixed;top:56px;left:16px;z-index:" +
       Z +
-      ";width:460px;max-width:calc(100vw - 32px);max-height:70vh;overflow:auto;" +
+      ";width:460px;max-width:calc(100vw - 32px);max-height:70vh;" +
+      "display:flex;flex-direction:column;" +
       "background:#fff;color:#1f2a37;font:13px/1.5 sans-serif;" +
       "border:1px solid #d97706;border-radius:10px;" +
       "box-shadow:0 8px 24px rgba(0,0,0,.18);padding:12px 14px;" +
@@ -122,8 +140,12 @@
 
     var head = el(doc, "div");
     head.style.cssText =
-      "display:flex;gap:12px;align-items:center;margin-bottom:6px;";
-    var title = el(doc, "strong", "棚卸し：紛失リスクのあるページ");
+      "display:flex;gap:12px;align-items:center;margin-bottom:6px;flex:none;";
+    var title = el(
+      doc,
+      "strong",
+      "個人の場所にあるページ " + summary.total + "件",
+    );
     title.style.cssText = "flex:1;font-size:14px;";
     var closeBtn = el(doc, "button", "閉じる");
     closeBtn.type = "button";
@@ -141,69 +163,56 @@
     var counts = el(
       doc,
       "div",
-      "全" +
-        summary.total +
-        "件中、紛失リスク " +
-        summary.atRisk +
-        "件（要対応 " +
-        summary.counts.banner +
-        "件／注意 " +
-        summary.counts.subtle +
-        "件）",
+      (summary.partial ? "表示中の内訳：通常ページ " : "通常ページ ") +
+        summary.counts.page +
+        "件 / Copilot Page " +
+        summary.counts.copilot +
+        "件 / その他 " +
+        summary.counts.other +
+        "件",
     );
-    counts.style.cssText = "margin-bottom:8px;";
+    counts.style.cssText = "margin-bottom:4px;flex:none;";
     panel.appendChild(counts);
 
+    if (summary.partial) {
+      var partial = el(
+        doc,
+        "div",
+        "表示中の " +
+          summary.rendered +
+          "件 / 全 " +
+          summary.total +
+          "件（スクロールで読み込まれる分は未取得）",
+      );
+      partial.style.cssText = "margin-bottom:4px;color:#92400e;flex:none;";
+      panel.appendChild(partial);
+    }
+
+    var list = el(doc, "div");
+    list.style.cssText =
+      "overflow:auto;min-height:0;margin-top:4px;" +
+      "border-top:1px solid #e5e7eb;";
     summary.items.forEach(function (item) {
-      if (item.action === "none") return;
       var row = el(doc, "div");
       row.style.cssText =
         "display:flex;gap:8px;align-items:baseline;padding:6px 0;" +
-        "border-top:1px solid #e5e7eb;";
-      var badge = el(doc, "span", item.action === "banner" ? "要対応" : "注意");
+        "border-bottom:1px solid #e5e7eb;";
+      var badge = el(doc, "span", inventoryTypeLabel(item.type));
       badge.style.cssText =
-        "flex:none;color:#fff;border-radius:4px;padding:1px 6px;" +
-        "font-size:11px;" +
-        (item.action === "banner"
-          ? "background:#d97706;"
-          : "background:#64748b;");
-      var texts = el(doc, "span");
+        "flex:none;color:#475569;border:1px solid #cbd5e1;" +
+        "border-radius:4px;padding:1px 6px;font-size:11px;" +
+        "white-space:nowrap;";
       var name = el(doc, "span", item.title);
-      name.style.cssText = "font-weight:600;";
-      var sub = el(doc, "span", " — " + kindLabel(item));
-      sub.style.cssText = "color:#475569;";
-      texts.appendChild(name);
-      texts.appendChild(sub);
+      name.style.cssText = "overflow-wrap:anywhere;";
       row.appendChild(badge);
-      row.appendChild(texts);
-      panel.appendChild(row);
+      row.appendChild(name);
+      list.appendChild(row);
     });
+    panel.appendChild(list);
 
-    if (summary.counts.none > 0) {
-      var okTitles = summary.items
-        .filter(function (item) {
-          return item.action === "none";
-        })
-        .map(function (item) {
-          return item.title;
-        });
-      var ok = el(
-        doc,
-        "div",
-        "問題なし " + summary.counts.none + "件：" + okTitles.join("、"),
-      );
-      ok.style.cssText =
-        "margin-top:8px;padding-top:6px;border-top:1px solid #e5e7eb;" +
-        "color:#64748b;";
-      panel.appendChild(ok);
-    }
-
-    var note = el(
-      doc,
-      "div",
-      "この一覧は、Loop の画面で見える情報だけから作られています。",
-    );
-    note.style.cssText = "margin-top:8px;color:#64748b;font-size:12px;";
+    var note = el(doc, "div", summary.note);
+    note.style.cssText =
+      "margin-top:8px;color:#64748b;font-size:12px;flex:none;";
     panel.appendChild(note);
 
     doc.body.appendChild(panel);
@@ -224,10 +233,12 @@
     ];
     if (info.inventory) {
       lines.push(
-        "inventory: total " +
-          info.inventory.total +
-          ", at-risk " +
-          info.inventory.atRisk,
+        "inventory: treeCount " +
+          info.inventory.treeCount +
+          ", setsize " +
+          (info.inventory.setsize === null ? "null" : info.inventory.setsize) +
+          ", partial " +
+          !!info.inventory.partial,
       );
     }
     if (info.destinations) {
@@ -247,8 +258,13 @@
       "raw: " + JSON.stringify(info.raw),
     );
     panel.textContent = lines.join("\n");
+    // The inventory button owns the bottom-left slot when it is shown;
+    // diagnostics stack above it instead of covering it.
+    var bottom = doc.getElementById(INVENTORY_BUTTON_ID) ? 64 : 16;
     panel.style.cssText =
-      "position:fixed;left:16px;bottom:16px;z-index:" +
+      "position:fixed;left:16px;bottom:" +
+      bottom +
+      "px;z-index:" +
       (Z + 1) +
       ";background:#111827;color:#d1fae5;font:11px/1.5 monospace;" +
       "white-space:pre-wrap;padding:8px 10px;border-radius:6px;" +
@@ -261,6 +277,7 @@
     showBanner: showBanner,
     showSubtle: showSubtle,
     showInventory: showInventory,
+    showInventoryButton: showInventoryButton,
     showDiagnostics: showDiagnostics,
     removeById: removeById,
     IDS: {
@@ -268,6 +285,7 @@
       subtle: SUBTLE_ID,
       diagnostics: DIAG_ID,
       inventory: INVENTORY_ID,
+      inventoryButton: INVENTORY_BUTTON_ID,
     },
   };
 })(typeof globalThis !== "undefined" ? globalThis : this);

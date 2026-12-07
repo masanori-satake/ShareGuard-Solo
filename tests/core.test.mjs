@@ -193,81 +193,67 @@ test("share moment with unknown surface or no signals -> nothing", () => {
 });
 
 // --- Inventory (S4) ---
+// The page tree exposes title and type only (workplace probing,
+// 2026-12-07): sharing state is not in the screen, and meeting notes
+// are not in the tree. The summary therefore counts personal-space
+// pages honestly instead of claiming an at-risk subset.
 
 const inventoryEntries = [
-  { title: "自分の読書メモ", signals: { ...base, shared: false } },
-  { title: "週次定例の議事録まとめ", signals: { ...base } },
-  {
-    title: "定例会議メモ（11/25）",
-    signals: {
-      ...base,
-      surface: "meeting-note",
-      owner: "other",
-      ownerName: "田中",
-      shared: "unknown",
-    },
-  },
-  { title: "チーム共有ボード", signals: { ...base, storage: "shared" } },
-  {
-    title: "定例会議メモ（12/2）",
-    signals: {
-      ...base,
-      surface: "meeting-note",
-      owner: "self",
-      shared: "unknown",
-    },
-  },
+  { title: "週次定例の議事録まとめ", type: "page", level: 1 },
+  { title: "企画ドラフト", type: "copilot", level: 1 },
+  { title: "自分の読書メモ", type: "page", level: 1 },
+  { title: "種別不明の項目", type: "banana", level: 1 },
+  { title: null, type: null, level: null },
 ];
 
-test("inventory: classifies each entry with the per-page verdict", () => {
-  const s = summarizeInventory(inventoryEntries);
+test("inventory: counts pages by type, tree order kept", () => {
+  const s = summarizeInventory(inventoryEntries, 5);
   assert.equal(s.total, 5);
-  assert.equal(s.atRisk, 3);
+  assert.equal(s.rendered, 5);
+  assert.equal(s.treeCount, 5);
+  assert.equal(s.setsize, null);
+  assert.equal(s.partial, false);
   assert.deepEqual(JSON.parse(JSON.stringify(s.counts)), {
-    total: 5,
-    banner: 2,
-    subtle: 1,
-    none: 2,
+    page: 2,
+    copilot: 1,
+    other: 2,
   });
-});
-
-test("inventory: banner first, then subtle, then none; order kept inside groups", () => {
-  const s = summarizeInventory(inventoryEntries);
   assert.deepEqual(
     s.items.map((i) => i.title),
     [
       "週次定例の議事録まとめ",
-      "定例会議メモ（12/2）",
-      "定例会議メモ（11/25）",
+      "企画ドラフト",
       "自分の読書メモ",
-      "チーム共有ボード",
+      "種別不明の項目",
+      "（無題）",
     ],
   );
+  assert.match(s.note, /共有中かどうかは画面からは判定できない/);
+  assert.match(s.note, /会議メモはこの一覧に含まれません/);
 });
 
-test("inventory: owner information is carried for the subtle item", () => {
-  const s = summarizeInventory(inventoryEntries);
-  const subtle = s.items.find((i) => i.action === "subtle");
-  assert.equal(subtle.kind, "meeting-note-other");
-  assert.equal(subtle.ownerName, "田中");
+test("inventory: rendered fewer than the declared total -> partial", () => {
+  const s = summarizeInventory(inventoryEntries.slice(0, 2), 125);
+  assert.equal(s.total, 125);
+  assert.equal(s.rendered, 2);
+  assert.equal(s.treeCount, 2);
+  assert.equal(s.setsize, 125);
+  assert.equal(s.partial, true);
 });
 
-test("inventory: unknown signals stay silent, never counted at risk", () => {
-  const s = summarizeInventory([
-    { title: "判定できないページ", signals: { surface: "unknown" } },
-    { title: "信号なし", signals: null },
-    { title: null, signals: { ...base, shared: "unknown" } },
-  ]);
-  assert.equal(s.total, 3);
-  assert.equal(s.atRisk, 0);
-  assert.equal(s.items[2].title, "（無題）");
+test("inventory: a declared total below the rendered count never shrinks it", () => {
+  const s = summarizeInventory(inventoryEntries, 2);
+  assert.equal(s.total, 5);
+  assert.equal(s.setsize, null);
+  assert.equal(s.partial, false);
 });
 
 test("inventory: empty or missing input -> empty summary", () => {
   for (const input of [[], null, undefined, "nope"]) {
     const s = summarizeInventory(input);
     assert.equal(s.total, 0);
-    assert.equal(s.atRisk, 0);
+    assert.equal(s.rendered, 0);
+    assert.equal(s.partial, false);
     // items was built inside the vm realm, so compare via JSON round-trip.
     assert.deepEqual(JSON.parse(JSON.stringify(s.items)), []);
   }

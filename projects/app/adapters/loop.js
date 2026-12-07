@@ -48,6 +48,14 @@
 //     distinguishable — the URL path carries an owner identifier, but
 //     it is deliberately not used yet — so owner stays "unknown" and
 //     the core warns with owner-neutral copy.
+//   - The page list is a Fluent UI tree, not links: items match
+//     [data-testid="page-tree"] [role="treeitem"], the title attribute
+//     carries the page title, aria-setsize carries the declared total,
+//     and the icon image distinguishes a normal page
+//     (item-types/20/loop.svg) from a Copilot Page
+//     (item-types/20/aipage.svg); some rows have no matching icon.
+//     Row avatar groups are not a sharing/owner signal and are never
+//     read. Meeting notes are not in this tree.
 (function (global) {
   "use strict";
 
@@ -352,6 +360,82 @@
     return [];
   }
 
+  // Inventory (S4): read Loop's page tree exactly as rendered. The
+  // selectors and icon names are Loop DOM knowledge, so they live here
+  // and nowhere else. Each descriptor is only { title, type, level };
+  // avatar groups are deliberately ignored because workplace probing
+  // showed they do not identify sharing or ownership. aria-setsize is
+  // the tree's declared sibling total; the largest value seen is kept
+  // so the core can say honestly when only part of the tree rendered.
+  function inventoryItemType(item) {
+    var images = [];
+    try {
+      if (item && typeof item.querySelectorAll === "function") {
+        images = Array.prototype.slice.call(item.querySelectorAll("img"));
+      }
+    } catch (e) {
+      images = [];
+    }
+    for (var i = 0; i < images.length; i++) {
+      var src = "";
+      if (typeof images[i].src === "string") src = images[i].src;
+      if (!src && typeof images[i].getAttribute === "function") {
+        src = images[i].getAttribute("src") || "";
+      }
+      if (/item-types\/20\/aipage\.svg(?:[?#]|$)/.test(src)) {
+        return "copilot";
+      }
+      if (/item-types\/20\/loop\.svg(?:[?#]|$)/.test(src)) {
+        return "page";
+      }
+    }
+    return "other";
+  }
+
+  function inventoryItemTitle(item) {
+    if (!item || typeof item.getAttribute !== "function") return null;
+    var title = normalizeText(item.getAttribute("title") || "");
+    if (title) return title;
+    var labelled = normalizeText(item.getAttribute("aria-label") || "");
+    // The row's accessible name appends the item kind ("<title> ページ"
+    // / "<title> page"); strip only that known suffix.
+    labelled = labelled.replace(/\s+(ページ|page)$/i, "").trim();
+    return labelled || null;
+  }
+
+  function readInventory(doc) {
+    var items = queryAll(doc, '[data-testid="page-tree"] [role="treeitem"]');
+    var entries = [];
+    var setsize = null;
+    for (var i = 0; i < items.length; i++) {
+      var item = items[i];
+      var level = null;
+      if (typeof item.getAttribute === "function") {
+        var parsedLevel = parseInt(item.getAttribute("aria-level"), 10);
+        if (!isNaN(parsedLevel) && parsedLevel > 0) level = parsedLevel;
+        var parsedSetsize = parseInt(item.getAttribute("aria-setsize"), 10);
+        if (
+          !isNaN(parsedSetsize) &&
+          parsedSetsize > 0 &&
+          (setsize === null || parsedSetsize > setsize)
+        ) {
+          setsize = parsedSetsize;
+        }
+      }
+      entries.push({
+        title: inventoryItemTitle(item),
+        type: inventoryItemType(item),
+        level: level,
+      });
+    }
+    return {
+      entries: entries,
+      total: setsize,
+      treeCount: entries.length,
+      setsize: setsize,
+    };
+  }
+
   // ---------------------------------------------------------------------
   // Signal assembly (personal profile verified 2026-12-05, workplace
   // tenant verified 2026-12-07):
@@ -463,8 +547,9 @@
   global.ShareGuardAdapters = global.ShareGuardAdapters || {};
   global.ShareGuardAdapters.loop = {
     name: "loop-personal",
-    version: "0.2.0",
+    version: "0.3.0",
     readSignals: readSignals,
+    readInventory: readInventory,
     internals: {
       decodePageUrl: decodePageUrl,
       parseMemberCount: parseMemberCount,

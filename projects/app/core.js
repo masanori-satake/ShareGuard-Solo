@@ -50,6 +50,8 @@
       "この会議メモは個人の場所にあります。持ち主が替わると、共有している人全員がアクセスできなくなるおそれがあります（紛失リスク）。共有ワークスペースへコピーして残すと、チームの資産として残ります。",
     shareMoment:
       "このページは個人の場所にあります。このまま共有しても、持ち主が替わると共有先全員がアクセスできなくなるおそれがあります（紛失リスク）。共有ワークスペースへ移してから共有すると、チームの資産として残ります。",
+    inventoryNote:
+      "各ページが共有中かどうかは画面からは判定できないため、気になるページは個別に確認してください。会議メモはこの一覧に含まれません。",
   };
 
   // English equivalents of the copy above. The banner UI is Japanese
@@ -72,6 +74,8 @@
       "These meeting notes live in a personal space. If the owner changes, everyone they are shared with may lose access (risk of loss). Copying them into a shared workspace keeps them as a team asset.",
     shareMoment:
       "This page lives in a personal space. Even if you share it as-is, everyone you share it with may lose access when the owner changes (risk of loss). Moving it to a shared workspace before sharing keeps it as a team asset.",
+    inventoryNote:
+      "Whether each page is shared cannot be determined from the screen, so check the pages that matter individually. Meeting notes are not included in this list.",
   };
 
   function none(reason) {
@@ -175,42 +179,50 @@
     };
   }
 
-  // Inventory (S4): classify the pages observed together on a list screen
-  // (Loop home, a workspace's page list). The adapter supplies one entry
-  // per visible row: { title, signals }. Only what the list screen itself
-  // shows is used — no Graph, and no extension-side ledger (the stateless
-  // principle). An entry is at risk when its per-page verdict is "banner"
-  // or "subtle"; items are ordered banner first, then subtle, then the
-  // rest, keeping the observed order inside each group.
-  function summarizeInventory(entries) {
+  // Inventory (S4): pages observed together in Loop's page tree while
+  // the current page is in personal storage. Workplace probing
+  // (2026-12-07) proved that the tree exposes each page's title and
+  // type, but not whether it is shared; meeting notes are not in the
+  // tree at all. The model therefore counts pages in the personal
+  // space honestly, without calling every one of them at risk. The
+  // adapter supplies descriptors ({ title, type, level }) plus the
+  // tree's declared total (aria-setsize), when it has one. Only what
+  // the screen itself shows is used — no Graph, and no extension-side
+  // ledger (the stateless principle).
+  var INVENTORY_TYPES = ["page", "copilot", "other"];
+
+  function summarizeInventory(entries, declaredTotal) {
     var list = Array.isArray(entries) ? entries : [];
-    var items = list.map(function (entry, index) {
+    var counts = { page: 0, copilot: 0, other: 0 };
+    var items = list.map(function (entry) {
       var e = entry || {};
-      var signals = e.signals || {};
-      var verdict = decide(signals);
+      var type = INVENTORY_TYPES.indexOf(e.type) >= 0 ? e.type : "other";
+      counts[type] += 1;
       return {
-        title: e.title || "（無題）",
-        action: verdict.action,
-        kind: verdict.kind,
-        reason: verdict.reason,
-        owner: signals.owner || "unknown",
-        ownerName: signals.ownerName || null,
-        index: index,
+        title:
+          typeof e.title === "string" && e.title.trim()
+            ? e.title.trim()
+            : "（無題）",
+        type: type,
+        level: typeof e.level === "number" && e.level > 0 ? e.level : null,
       };
     });
-    var rank = { banner: 0, subtle: 1, none: 2 };
-    items.sort(function (a, b) {
-      return rank[a.action] - rank[b.action] || a.index - b.index;
-    });
-    var counts = { total: items.length, banner: 0, subtle: 0, none: 0 };
-    items.forEach(function (item) {
-      counts[item.action] += 1;
-    });
+    var rendered = items.length;
+    var total =
+      typeof declaredTotal === "number" &&
+      isFinite(declaredTotal) &&
+      declaredTotal > rendered
+        ? Math.floor(declaredTotal)
+        : rendered;
     return {
-      total: counts.total,
-      atRisk: counts.banner + counts.subtle,
+      total: total,
+      rendered: rendered,
+      treeCount: rendered,
+      setsize: total > rendered ? total : null,
+      partial: rendered < total,
       counts: counts,
       items: items,
+      note: MESSAGES.inventoryNote,
     };
   }
 

@@ -3,6 +3,16 @@
 All notable changes to ShareGuard-Solo are documented here.
 このプロジェクトの notable な変更はここに記録します。
 
+## [0.7.0] - 2026-12-07
+
+### English
+
+- Added the S4 inventory against the real Loop page tree, replacing the 0.3.0 mock. Workplace probing (2026-12-07) found the list screen: a Fluent UI tree whose items carry the page title, the declared total (`aria-setsize`; My workspace showed 125), and a type icon distinguishing normal pages from Copilot Pages, while row avatar groups are not a sharing or owner signal. On a personally stored page (My workspace / Copilot Page context) with a readable tree, a quiet "棚卸し" button now sits in the bottom-left dock; it can be hidden in settings (default on). Clicking reads the tree at that moment and opens a panel headed "個人の場所にあるページ N件" with a breakdown by type and the titles in tree order. Because sharing state is not exposed anywhere in the screen, the panel never calls the listed pages at-risk: its footnote says sharing cannot be determined from the screen and that meeting notes are not included. When fewer rows rendered than the declared total, the panel says so instead of presenting a partial list as complete. Nothing is persisted beyond the button-visibility preference; no new permissions and no network access. Diagnostics gain the inventory tree count and declared total. Loop adapter 0.3.0; 99 unit tests. The 0.3.0 mock's inventory tests were replaced with the honest personal-space model they superseded.
+
+### 日本語
+
+- S4 棚卸しを、実際の Loop のページ一覧（ツリー）に対して実装し、0.3.0 のモックを置き換えた。職場での確認（2026-12-07）で一覧画面の実形が分かったためである。Fluent UI のツリーで、各行がページタイトル、宣言された総数（`aria-setsize`。マイ ワークスペースでは125件）、通常ページと Copilot Page を区別する種別アイコンを持つ。行のアバター群は共有・所有者の信号ではない。個人側に置かれたページ（マイ ワークスペース／Copilot Pages）で一覧が読めるとき、左下に静かな「棚卸し」ボタンを表示する（設定で非表示にでき、既定は表示）。押すとその時点のツリーを読み取り、「個人の場所にあるページ N件」の見出しで、種別の内訳とタイトルをツリー順に一覧する。共有状態は画面のどこにも出ていないため、一覧のページを紛失リスクありとは呼ばない。注記で、共有中かどうかは画面から判定できないこと、会議メモは含まれないことを明記する。描画された行数が宣言された総数より少ない場合は、一部だけの一覧を完全なものとして見せず、その旨を表示する。保存するのはボタンの表示設定だけで、新しい権限もネットワークアクセスもない。診断には棚卸しのツリー件数と宣言された総数を追加した。Loop アダプタは 0.3.0、単体テスト99件。0.3.0 モックの棚卸しテストは、置き換えた正直な個人スペース棚卸しのモデルに合わせて更新した。
+
 ## [0.6.0] - 2026-12-07
 
 ### English

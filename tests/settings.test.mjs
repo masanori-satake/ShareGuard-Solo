@@ -169,6 +169,23 @@ test("normalizePersonal sanitizes a stored record", () => {
   assert.equal(p.lastUsedId, "mine");
 });
 
+test("inventory button preference defaults on, explicit off is kept", () => {
+  assert.equal(S.normalizePersonal(null).inventoryButton, true);
+  assert.equal(S.normalizePersonal({}).inventoryButton, true);
+  assert.equal(
+    S.normalizePersonal({ inventoryButton: false }).inventoryButton,
+    false,
+  );
+  // Personal-layer operations preserve the preference.
+  const off = S.normalizePersonal({ inventoryButton: false });
+  const added = S.addPersonalDestination(off, {
+    id: "p1",
+    name: "プロジェクトA",
+    url: "https://example.com/a",
+  });
+  assert.equal(added.personal.inventoryButton, false);
+});
+
 test("addPersonalDestination validates and appends immutably", () => {
   const ok = S.addPersonalDestination(personal0, {
     id: "p1",

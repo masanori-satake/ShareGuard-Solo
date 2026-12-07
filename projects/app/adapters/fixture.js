@@ -8,7 +8,8 @@
 //     name: string,
 //     version: string,
 //     readSignals(doc) -> { signals, raw }
-//     readInventory(doc) -> { entries }   (optional; list screens, S4)
+//     readInventory(doc) -> { entries, total, treeCount, setsize }
+//     (optional; page-tree inventory, S4)
 //   }
 // - signals: the normalised signal object consumed by ShareGuardCore.decide
 // - raw:     the raw observed values, kept for the diagnostics panel
@@ -63,34 +64,46 @@
     return { signals: normalise(raw), raw: raw };
   }
 
-  // Inventory (S4): a list screen is modelled as row elements carrying the
-  // [data-sg-page] marker plus the same data-* attributes as a page, and a
-  // data-sg-title. Returns one entry per row: { title, signals }.
+  // Inventory (S4): the page tree is modelled as row elements carrying
+  // the [data-sg-page] marker, a data-sg-title, and a data-sg-type
+  // ("page" | "copilot" | "other"). The root may carry data-sg-total
+  // to model a tree whose declared total exceeds the rendered rows.
   function readRow(row) {
     function attr(name) {
       if (!row || typeof row.getAttribute !== "function") return null;
       return row.getAttribute(name);
     }
-    var raw = {
-      surface: attr("data-sg-surface"),
-      storage: attr("data-sg-storage"),
-      shared: attr("data-sg-shared"),
-      owner: attr("data-sg-owner"),
-      ownerName: attr("data-sg-owner-name"),
+    var type = attr("data-sg-type");
+    if (type !== "page" && type !== "copilot") type = "other";
+    var level = parseInt(attr("data-sg-level"), 10);
+    return {
+      title: attr("data-sg-title"),
+      type: type,
+      level: !isNaN(level) && level > 0 ? level : null,
     };
-    return { title: attr("data-sg-title"), signals: normalise(raw), raw: raw };
   }
 
   function readInventory(doc) {
     if (!doc || typeof doc.querySelectorAll !== "function") {
-      return { entries: [] };
+      return { entries: [], total: null, treeCount: 0, setsize: null };
     }
     var rows = doc.querySelectorAll("[data-sg-page]");
     var entries = [];
     for (var i = 0; i < rows.length; i++) {
       entries.push(readRow(rows[i]));
     }
-    return { entries: entries };
+    var root = doc.documentElement;
+    var total =
+      root && typeof root.getAttribute === "function"
+        ? parseInt(root.getAttribute("data-sg-total"), 10)
+        : NaN;
+    var setsize = !isNaN(total) && total > 0 ? total : null;
+    return {
+      entries: entries,
+      total: setsize,
+      treeCount: entries.length,
+      setsize: setsize,
+    };
   }
 
   function looksLikeFixture(doc) {
@@ -105,7 +118,7 @@
   global.ShareGuardAdapters = global.ShareGuardAdapters || {};
   global.ShareGuardAdapters.fixture = {
     name: "fixture",
-    version: "1.1",
+    version: "1.2",
     readSignals: readSignals,
     readInventory: readInventory,
     looksLikeFixture: looksLikeFixture,

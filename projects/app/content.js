@@ -15,6 +15,12 @@
 // the warning fires when sharing starts — a click on the "共有"/"Share"
 // button, or the share dialog appearing. Shown once per page view;
 // dismissal is in-memory only (stateless principle).
+//
+// Inventory (S4): on a personally stored page whose page tree is
+// present, a quiet "棚卸し" button opens a panel listing the pages in
+// the personal space, read from the tree at click time. The tree does
+// not expose sharing state and does not contain meeting notes; the
+// panel copy says both bounds plainly.
 // Step 1: the move button is a placeholder; the move flow is a later step.
 (function () {
   "use strict";
@@ -33,13 +39,15 @@
       !chrome.storage.local
     ) {
       var on = /[?&]sg-diagnostics=1(&|$)/.test(location.search);
-      callback({ diagnostics: on });
+      var inventoryButton = !/[?&]sg-inventory=0(&|$)/.test(location.search);
+      callback({ diagnostics: on, inventoryButton: inventoryButton });
       return;
     }
     chrome.storage.local.get([SETTINGS_KEY, ORG_KEY], function (items) {
       var saved = (items && items[SETTINGS_KEY]) || {};
       callback({
         diagnostics: !!saved.diagnostics,
+        inventoryButton: saved.inventoryButton !== false,
         destinations: summarizeDestinations(saved, items && items[ORG_KEY]),
       });
     });
@@ -123,11 +131,14 @@
     } else {
       UI.removeById(document, UI.IDS.subtle);
     }
-    if (inventorySummary) {
-      UI.showInventory(document, inventorySummary);
+    if (inventoryEligible(result.signals, settings, inventorySummary)) {
+      UI.showInventoryButton(document, onInventoryOpen);
     } else {
+      UI.removeById(document, UI.IDS.inventoryButton);
       UI.removeById(document, UI.IDS.inventory);
     }
+    // An open inventory panel is left as the user left it while the
+    // page stays eligible; evaluation never reopens or refreshes it.
     if (settings.diagnostics) {
       UI.showDiagnostics(document, {
         adapterName: adapter.name,
@@ -136,7 +147,11 @@
         signals: result.signals,
         raw: result.raw,
         inventory: inventorySummary
-          ? { total: inventorySummary.total, atRisk: inventorySummary.atRisk }
+          ? {
+              treeCount: inventorySummary.treeCount,
+              setsize: inventorySummary.setsize,
+              partial: inventorySummary.partial,
+            }
           : null,
         destinations: settings.destinations || null,
       });
@@ -145,17 +160,41 @@
     }
   }
 
-  // Inventory (S4): adapters that can read a list screen expose
-  // readInventory. The Loop adapter does not implement it yet, so on real
-  // Loop pages nothing changes; the fixture adapter models the list
-  // screen until a real one is observed.
+  // Inventory (S4): adapters that can read the page tree expose
+  // readInventory. The summary is read on every evaluation so the
+  // button's presence follows the tree rendering (the settle/retry
+  // cycle), and read again at click time so the panel shows the tree
+  // as it stands when opened. Nothing is persisted.
   function readInventorySummary(adapter) {
     if (!adapter || typeof adapter.readInventory !== "function") return null;
     var core = window.ShareGuardCore;
     if (!core || typeof core.summarizeInventory !== "function") return null;
     var inv = adapter.readInventory(document);
-    if (!inv || !inv.entries || inv.entries.length === 0) return null;
-    return core.summarizeInventory(inv.entries);
+    if (!inv || !Array.isArray(inv.entries)) return null;
+    return core.summarizeInventory(inv.entries, inv.total);
+  }
+
+  // The button belongs to personally stored pages (My workspace /
+  // Copilot Page context) with a readable page tree. Meeting notes
+  // are excluded: they are not in the tree, and they already banner.
+  // Unknown storage stays silent, as everywhere else.
+  function inventoryEligible(signals, settings, inventorySummary) {
+    if (!settings || settings.inventoryButton === false) return false;
+    if (!signals || signals.storage !== "personal") return false;
+    if (signals.surface !== "loop-page" && signals.surface !== "copilot-page") {
+      return false;
+    }
+    return !!(inventorySummary && inventorySummary.treeCount >= 1);
+  }
+
+  function onInventoryOpen() {
+    var adapter = pickAdapter(document);
+    var summary = readInventorySummary(adapter);
+    if (!summary || summary.treeCount < 1 || !window.ShareGuardUI) return;
+    window.ShareGuardUI.showInventory(document, summary);
+    // Refresh diagnostics with the inventory just read; render leaves
+    // the open panel untouched while the page stays eligible.
+    evaluate();
   }
 
   // The Loop adapter's DOM landmarks (the member-count button, the
@@ -193,6 +232,17 @@
     }
     var verdict = window.ShareGuardCore.decide(result.signals);
     var inventorySummary = readInventorySummary(adapter);
+    if (result.raw && typeof result.raw === "object") {
+      result.raw.inventory = inventorySummary
+        ? {
+            treeCount: inventorySummary.treeCount,
+            setsize: inventorySummary.setsize,
+            total: inventorySummary.total,
+            partial: inventorySummary.partial,
+            counts: inventorySummary.counts,
+          }
+        : null;
+    }
     loadSettings(function (settings) {
       render(adapter, result, verdict, settings, inventorySummary);
     });
@@ -212,6 +262,16 @@
     shareMomentShown = false;
     shareMomentActive = false;
     lastShareTrigger = null;
+    if (window.ShareGuardUI) {
+      window.ShareGuardUI.removeById(
+        document,
+        window.ShareGuardUI.IDS.inventoryButton,
+      );
+      window.ShareGuardUI.removeById(
+        document,
+        window.ShareGuardUI.IDS.inventory,
+      );
+    }
     evaluate();
   }
 

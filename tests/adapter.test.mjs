@@ -112,9 +112,15 @@ function stubRow(attrs) {
   };
 }
 
-function stubListDoc(rows) {
+function stubListDoc(rows, rootAttrs = {}) {
   return {
-    documentElement: { getAttribute: () => null },
+    documentElement: {
+      getAttribute(name) {
+        return Object.prototype.hasOwnProperty.call(rootAttrs, name)
+          ? rootAttrs[name]
+          : null;
+      },
+    },
     querySelectorAll(selector) {
       assert.equal(selector, "[data-sg-page]");
       return rows;
@@ -122,43 +128,45 @@ function stubListDoc(rows) {
   };
 }
 
-test("readInventory parses rows into titled, normalised entries", () => {
-  const { entries } = fixture.readInventory(
-    stubListDoc([
-      stubRow({
-        "data-sg-title": "週次定例の議事録まとめ",
-        "data-sg-surface": "loop-page",
-        "data-sg-storage": "personal",
-        "data-sg-shared": "true",
-      }),
-      stubRow({
-        "data-sg-title": "定例会議メモ（11/25）",
-        "data-sg-surface": "meeting-note",
-        "data-sg-storage": "personal",
-        "data-sg-owner": "other",
-        "data-sg-owner-name": "田中",
-      }),
-    ]),
+test("readInventory parses rows into titled, typed entries", () => {
+  const inv = fixture.readInventory(
+    stubListDoc(
+      [
+        stubRow({
+          "data-sg-title": "週次定例の議事録まとめ",
+          "data-sg-type": "page",
+          "data-sg-level": "1",
+        }),
+        stubRow({
+          "data-sg-title": "企画ドラフト",
+          "data-sg-type": "copilot",
+        }),
+        stubRow({ "data-sg-title": "種別不明", "data-sg-type": "banana" }),
+      ],
+      { "data-sg-total": "125" },
+    ),
   );
-  assert.equal(entries.length, 2);
-  assert.equal(entries[0].title, "週次定例の議事録まとめ");
-  assert.deepEqual(JSON.parse(JSON.stringify(entries[0].signals)), {
-    surface: "loop-page",
-    storage: "personal",
-    shared: true,
-    owner: "unknown",
-    ownerName: null,
-  });
-  assert.equal(entries[1].signals.owner, "other");
-  assert.equal(entries[1].signals.ownerName, "田中");
+  assert.equal(inv.entries.length, 3);
+  assert.deepEqual(JSON.parse(JSON.stringify(inv.entries)), [
+    { title: "週次定例の議事録まとめ", type: "page", level: 1 },
+    { title: "企画ドラフト", type: "copilot", level: null },
+    { title: "種別不明", type: "other", level: null },
+  ]);
+  assert.equal(inv.total, 125);
+  assert.equal(inv.treeCount, 3);
+  assert.equal(inv.setsize, 125);
 });
 
 test("readInventory tolerates documents without querySelectorAll", () => {
   // entries is built inside the vm realm, so compare lengths, not arrays.
   assert.equal(fixture.readInventory({}).entries.length, 0);
   assert.equal(fixture.readInventory(null).entries.length, 0);
+  assert.equal(fixture.readInventory(null).treeCount, 0);
 });
 
 test("readInventory of a page without rows is empty", () => {
-  assert.equal(fixture.readInventory(stubListDoc([])).entries.length, 0);
+  const inv = fixture.readInventory(stubListDoc([]));
+  assert.equal(inv.entries.length, 0);
+  assert.equal(inv.total, null);
+  assert.equal(inv.setsize, null);
 });
