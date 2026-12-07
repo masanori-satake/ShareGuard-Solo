@@ -1,0 +1,55 @@
+<!doctype html>
+<html
+  lang="ja"
+  data-sg-surface="loop-page"
+  data-sg-storage="personal"
+  data-sg-shared="true"
+>
+  <head>
+    <meta charset="utf-8" />
+    <title>Fixture: editable-page — ShareGuard-Solo</title>
+    <style>
+      body {
+        font: 15px/1.7 sans-serif;
+        margin: 40px;
+      }
+      #page-title {
+        font-size: 24px;
+        font-weight: 700;
+        margin-bottom: 16px;
+      }
+      #page-body {
+        min-height: 240px;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        padding: 12px 16px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>フィクスチャ: editable-page</h1>
+    <p>
+      信号: surface=loop-page / storage=personal / shared=true。期待結果:
+      警告バナーが出て、「コピーの手順を見る」から案内パネルが開き、
+      「ページの先頭に挿入」で下の本文の先頭に刻印文が入る
+      （タイトルには入らない）。
+    </p>
+    <p>
+      <button type="button">共有</button>
+      （押すと共有の瞬間のバナーに切り替わり、対処文が2行目に出る）
+    </p>
+    <div id="page-title" contenteditable="true" aria-label="タイトル">
+      検証用ページのタイトル
+    </div>
+    <div id="page-body" contenteditable="true" aria-label="ページ本文">
+      <p>本文の最初の行です。刻印文はこの行の前に挿入されます。</p>
+      <p>本文の2行目です。</p>
+    </div>
+    <script src="../projects/app/settings.js"></script>
+    <script src="../projects/app/core.js"></script>
+    <script src="../projects/app/adapters/fixture.js"></script>
+    <script src="../projects/app/adapters/loop.js"></script>
+    <script src="../projects/app/ui.js"></script>
+    <script src="../projects/app/content.js"></script>
+  </body>
+</html>

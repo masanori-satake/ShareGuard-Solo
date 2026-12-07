@@ -48,10 +48,16 @@
     // must not presume the viewer is the owner or the organiser — old
     // notes belong to whoever first opened them, new ones to the
     // organiser. Only the personal storage is asserted.
+    // The remedy sentence is its own line (the "\n"): the risk fact
+    // first, then what to do, starting on a fresh line so it is not
+    // buried at the end of a wrapped paragraph. The remedy is worded
+    // as copying, never moving — Loop has no move operation, only
+    // "ワークスペースにコピー", and "移してから" would promise an
+    // operation that does not exist (user feedback, 2026-12-07).
     meetingNotePersonal:
-      "この会議メモは個人の場所にあります。持ち主が替わると、共有している人全員がアクセスできなくなるおそれがあります（紛失リスク）。共有ワークスペースへコピーして残すと、チームの資産として残ります。",
+      "この会議メモは個人の場所にあります。持ち主が替わると、共有している人全員がアクセスできなくなるおそれがあります（紛失リスク）。\n共有ワークスペースにコピーしてから共有すると、チームの資産として残ります。",
     shareMoment:
-      "このページは個人の場所にあります。このまま共有しても、持ち主が替わると共有先全員がアクセスできなくなるおそれがあります（紛失リスク）。共有ワークスペースへ移してから共有すると、チームの資産として残ります。",
+      "このページは個人の場所にあります。このまま共有しても、持ち主が替わると共有先全員がアクセスできなくなるおそれがあります（紛失リスク）。\n共有ワークスペースにコピーしてから共有すると、チームの資産として残ります。",
     inventoryNote:
       "各ページが共有中かどうかは画面からは判定できないため、気になるページは個別に確認してください。会議メモはこの一覧に含まれません。",
   };
@@ -73,9 +79,9 @@
       );
     },
     meetingNotePersonal:
-      "These meeting notes live in a personal space. If the owner changes, everyone they are shared with may lose access (risk of loss). Copying them into a shared workspace keeps them as a team asset.",
+      "These meeting notes live in a personal space. If the owner changes, everyone they are shared with may lose access (risk of loss).\nCopying them into a shared workspace before sharing keeps them as a team asset.",
     shareMoment:
-      "This page lives in a personal space. Even if you share it as-is, everyone you share it with may lose access when the owner changes (risk of loss). Moving it to a shared workspace before sharing keeps it as a team asset.",
+      "This page lives in a personal space. Even if you share it as-is, everyone you share it with may lose access when the owner changes (risk of loss).\nCopying it into a shared workspace before sharing keeps it as a team asset.",
     inventoryNote:
       "Whether each page is shared cannot be determined from the screen, so check the pages that matter individually. Meeting notes are not included in this list.",
   };
@@ -297,7 +303,7 @@
     var stampStep =
       "元ページのタイトル先頭に「" +
       MOVE_TITLE_MARK +
-      "」を付け、冒頭に下の刻印文を貼ります。刻印文のリンク部分は、コピー先ページのリンクに差し替えます。";
+      "」を付け、冒頭に下の刻印文を入れます。刻印文はパネルの「ページの先頭に挿入」で入れられます（入らない場合はコピーして貼ってください）。刻印文のリンク部分は、コピー先ページのリンクに差し替えます。";
     var lockStep =
       "元ページの共有権限を、他のメンバーが編集できない状態に変更します。元ページは削除しません。";
 
@@ -312,7 +318,7 @@
       titleMark: MOVE_TITLE_MARK,
       stampText: stampText,
       stampNote:
-        "刻印文は貼る前に編集できます。" +
+        "刻印文は入れる前に編集できます。" +
         MOVE_LINK_PLACEHOLDER +
         " の部分は、コピー先ページを開いてそのリンクに差し替えてください。",
       guidelineUrl: cleanGuideUrl(options.guidelineUrl),
@@ -321,7 +327,7 @@
     if (guide.isMeetingNote) {
       guide.title = "会議メモを共有ワークスペースへ残す手順";
       guide.intro =
-        "会議メモはページ一覧（ツリー）に入らず、コピー用UIの場所は未確認です。そのため、現時点では手作業で内容を移す案内です。拡張はLoopの画面を自動操作しません。";
+        "会議メモはページ一覧（ツリー）に入らず、コピー用UIの場所は未確認です。そのため、現時点では手作業で内容をコピーする案内です。拡張はLoopの画面を自動操作しません。";
       guide.caution = null;
       guide.steps = [
         destinationName + "に新しいページを作ります。",
@@ -333,7 +339,7 @@
       return guide;
     }
 
-    guide.title = "共有ワークスペースへ移す手順";
+    guide.title = "共有ワークスペースにコピーする手順";
     guide.intro =
       "拡張はLoopの画面を自動操作しません。次の順に操作してください。";
     guide.caution =
@@ -349,6 +355,60 @@
       lockStep,
     ];
     return guide;
+  }
+
+  // Stamp insertion. The panel's primary action inserts the stamp at
+  // the top of the page body instead of copying it to the clipboard
+  // (user feedback, 2026-12-07: inserting where it belongs is more
+  // intuitive than copy-then-paste). The DOM work lives in
+  // content.js; the judgement of whether the stamp is already there
+  // — before inserting (never insert twice) and after (only claim
+  // success when the page itself shows it) — is pure and lives here.
+  // Matching is on the stamp's first line, whitespace-normalised,
+  // because editors reflow line breaks and the read-back text rarely
+  // matches the inserted text byte for byte.
+  function normalizeStampText(text) {
+    if (typeof text !== "string") return "";
+    // Whitespace is removed, not collapsed: in Japanese text an
+    // editor's line break may read back with or without a space
+    // where the stamp has none, and either form must match.
+    return text.replace(/[\s　]+/g, "");
+  }
+
+  function stampHead(stampText) {
+    if (typeof stampText !== "string") return "";
+    var lines = stampText.split(/\r?\n/);
+    for (var i = 0; i < lines.length; i++) {
+      var line = normalizeStampText(lines[i]);
+      if (line) {
+        // A very short first line (a terse org template) would match
+        // unrelated page text; fall back to the whole stamp then.
+        return line.length >= 8
+          ? line.slice(0, 60)
+          : normalizeStampText(stampText).slice(0, 60);
+      }
+    }
+    return "";
+  }
+
+  // Is the stamp already near the top of the page text? Only the
+  // head of the page is searched: the stamp belongs at the very top,
+  // and the same words deep in the body are not the stamp.
+  function stampPresentNearTop(pageText, stampText) {
+    var head = stampHead(stampText);
+    if (!head) return false;
+    var pageHead = normalizeStampText(pageText).slice(0, 1000);
+    return pageHead.indexOf(head) >= 0;
+  }
+
+  // The text actually inserted: the stamp as edited in the panel,
+  // followed by a blank line so the existing first line does not run
+  // into it. Returns null for an empty stamp — nothing to insert.
+  function buildStampInsertText(stampText) {
+    if (typeof stampText !== "string") return null;
+    var trimmed = stampText.replace(/^\s+/, "").replace(/\s+$/, "");
+    if (!trimmed) return null;
+    return trimmed + "\n\n";
   }
 
   // Inventory (S4): pages observed together in Loop's page tree while
@@ -409,6 +469,8 @@
     decideShareMoment: decideShareMoment,
     isShareTriggerLabel: isShareTriggerLabel,
     buildMoveGuide: buildMoveGuide,
+    stampPresentNearTop: stampPresentNearTop,
+    buildStampInsertText: buildStampInsertText,
     summarizeInventory: summarizeInventory,
     MESSAGES: MESSAGES,
     MESSAGES_EN: MESSAGES_EN,
