@@ -67,6 +67,23 @@ const WORKSPACE_PAGE_LINKED = {
 const IDEAS_PAGE = {
   p: { u: "https://my.microsoftpersonalcontent.com/personal/person-dummy" },
 };
+// Meeting-notes payload shape as decoded on a real work tenant
+// (2026-12-07): no "w", "p.u" on the personal-OneDrive host with
+// "p.r" true, and an "m" meeting-metadata key. Ids are dummy values.
+const MEETING_NOTES = {
+  p: {
+    u: "https://tenant-my.sharepoint.com/:fl:/g/personal/owner-dummy/file-dummy?nav=1",
+    r: true,
+  },
+  m: { i: "meeting-dummy", d: "2026-12-07" },
+};
+// My-workspace / Copilot Page shape on a work tenant (2026-12-07):
+// "w" present, "p.u" on the plain sharepoint.com host, "r" false.
+const MY_WORKSPACE_PAGE = {
+  w: { u: "https://tenant.sharepoint.com/ws-dummy", r: false },
+  p: { u: "https://tenant.sharepoint.com/page-dummy", r: false },
+  i: { i: "page-dummy-0002" },
+};
 
 // --- decodePageUrl --------------------------------------------------------
 
@@ -289,7 +306,9 @@ test("workspace page with 2+ members -> shared storage", () => {
     }),
   );
   assert.equal(signals.storage, "shared");
-  assert.equal(signals.shared, true);
+  // Member count is workspace membership, not page-sharing evidence
+  // (workplace probing, 2026-12-07), so "shared" is not claimed.
+  assert.equal(signals.shared, "unknown");
 });
 
 test("workspace page with an English member label -> shared storage", () => {
@@ -362,12 +381,101 @@ test("Loop home -> surface loop-home only", () => {
 
 test("adapter identity is the personal profile", () => {
   assert.equal(loop.name, "loop-personal");
-  assert.equal(loop.version, "0.1.4");
+  assert.equal(loop.version, "0.2.0");
+});
+
+// --- meeting notes (work tenant, 2026-12-07) ------------------------------
+
+test("meeting notes URL shape -> meeting-note, personal, shared", () => {
+  const { signals, raw } = loop.readSignals(
+    stubDoc({
+      url: pageUrl(MEETING_NOTES),
+      title: "定例会議メモ",
+      buttons: [btn("ワークスペースに追加します"), btn("共有")],
+    }),
+  );
+  assert.deepEqual(JSON.parse(JSON.stringify(signals)), {
+    surface: "meeting-note",
+    storage: "personal",
+    shared: true,
+    owner: "unknown",
+    ownerName: null,
+  });
+  assert.equal(raw.hasMeetingKey, true);
+  assert.equal(raw.personalHost, true);
+  assert.equal(raw.hasWorkspace, false);
+});
+
+test("meeting key without the personal host -> not meeting notes", () => {
+  const payload = {
+    p: { u: "https://tenant.sharepoint.com/page-dummy", r: true },
+    m: { i: "meeting-dummy" },
+  };
+  const { signals, raw } = loop.readSignals(
+    stubDoc({ url: pageUrl(payload), buttons: [btn("共有")] }),
+  );
+  assert.equal(signals.surface, "loop-page");
+  assert.equal(raw.hasMeetingKey, true);
+  assert.equal(raw.personalHost, false);
+});
+
+test("personal host without the meeting key -> not meeting notes", () => {
+  const payload = {
+    p: {
+      u: "https://tenant-my.sharepoint.com/personal/owner-dummy/file-dummy",
+      r: true,
+    },
+  };
+  const { signals, raw } = loop.readSignals(
+    stubDoc({ url: pageUrl(payload), buttons: [btn("共有")] }),
+  );
+  assert.equal(signals.surface, "loop-page");
+  assert.equal(raw.hasMeetingKey, false);
+  assert.equal(raw.personalHost, true);
+});
+
+test("My workspace page on a work tenant -> personal, shared unknown", () => {
+  const { signals, raw } = loop.readSignals(
+    stubDoc({
+      url: pageUrl(MY_WORKSPACE_PAGE),
+      buttons: [
+        btn("1 人のメンバー"),
+        btn("マイ ワークスペース に接続しました"),
+        btn("共有"),
+      ],
+    }),
+  );
+  assert.equal(signals.surface, "loop-page");
+  assert.equal(signals.storage, "personal");
+  assert.equal(signals.shared, "unknown");
+  assert.equal(raw.workspaceName, "マイ ワークスペース");
+  assert.equal(raw.hasMeetingKey, false);
+  assert.equal(raw.personalHost, false);
 });
 
 // --- integration with the core --------------------------------------------
 
-test("core integration: personal page shared with members -> banner", () => {
+test("core integration: meeting notes -> banner on open", () => {
+  const full = loadScripts([
+    "../projects/app/core.js",
+    "../projects/app/adapters/loop.js",
+  ]);
+  const adapter = full.ShareGuardAdapters.loop;
+  const { signals } = adapter.readSignals(
+    stubDoc({
+      url: pageUrl(MEETING_NOTES),
+      buttons: [btn("ワークスペースに追加します"), btn("共有")],
+    }),
+  );
+  const verdict = full.ShareGuardCore.decide(signals);
+  assert.equal(verdict.action, "banner");
+  assert.equal(verdict.kind, "meeting-note-personal");
+});
+
+test("core integration: member count alone never claims sharing", () => {
+  // Superseded premise (2026-12-07): a member count of 2+ used to set
+  // shared=true. Workplace probing proved page sharing never raises
+  // that button, so the count is not sharing evidence.
   const full = loadScripts([
     "../projects/app/core.js",
     "../projects/app/adapters/loop.js",
@@ -383,9 +491,31 @@ test("core integration: personal page shared with members -> banner", () => {
       ],
     }),
   );
-  const verdict = full.ShareGuardCore.decide(signals);
+  assert.equal(signals.shared, "unknown");
+  assert.equal(full.ShareGuardCore.decide(signals).action, "none");
+});
+
+test("core integration: share moment on a My workspace page -> banner", () => {
+  const full = loadScripts([
+    "../projects/app/core.js",
+    "../projects/app/adapters/loop.js",
+  ]);
+  const adapter = full.ShareGuardAdapters.loop;
+  const { signals } = adapter.readSignals(
+    stubDoc({
+      url: pageUrl(MY_WORKSPACE_PAGE),
+      buttons: [
+        btn("1 人のメンバー"),
+        btn("マイ ワークスペース に接続しました"),
+        btn("共有"),
+      ],
+    }),
+  );
+  // Silent on open, warning at the share moment.
+  assert.equal(full.ShareGuardCore.decide(signals).action, "none");
+  const verdict = full.ShareGuardCore.decideShareMoment(signals);
   assert.equal(verdict.action, "banner");
-  assert.equal(verdict.kind, "personal-shared");
+  assert.equal(verdict.kind, "share-moment");
 });
 
 test("core integration: workspace page, link-shared only -> silence", () => {

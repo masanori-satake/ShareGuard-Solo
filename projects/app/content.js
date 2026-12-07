@@ -9,6 +9,12 @@
 // document. Evaluation is therefore not one-shot: it retries while the
 // DOM landmarks the Loop adapter needs are still missing, and it re-runs
 // whenever the URL changes.
+//
+// Share moment (S3): page-level sharing state is not exposed in the DOM
+// (workplace probing, 2026-12-07), so instead of judging an opened page,
+// the warning fires when sharing starts — a click on the "共有"/"Share"
+// button, or the share dialog appearing. Shown once per page view;
+// dismissal is in-memory only (stateless principle).
 // Step 1: the move button is a placeholder; the move flow is a later step.
 (function () {
   "use strict";
@@ -89,17 +95,29 @@
     return adapters.loop;
   }
 
+  // Share-moment state, per page view (reset on URL change). Nothing is
+  // persisted: dismissal lives only in these variables.
+  var currentSignals = null;
+  var shareMomentShown = false;
+  var shareMomentActive = false;
+  var lastShareTrigger = null;
+
+  function onMovePlaceholder() {
+    // TODO (later step): open the move flow with the destination list.
+    console.info("[ShareGuard-Solo] move requested (not implemented yet)");
+  }
+
   function render(adapter, result, verdict, settings, inventorySummary) {
     var UI = window.ShareGuardUI;
     if (!UI) return;
     if (verdict.action === "banner") {
-      UI.showBanner(document, verdict, function () {
-        // TODO (later step): open the move flow with the destination list.
-        console.info("[ShareGuard-Solo] move requested (not implemented yet)");
-      });
-    } else {
+      UI.showBanner(document, verdict, onMovePlaceholder);
+    } else if (!shareMomentActive) {
       UI.removeById(document, UI.IDS.banner);
     }
+    // When shareMomentActive, the banner on screen is the share-moment
+    // warning: leave it (or its absence, after dismissal) untouched.
+    // Rendering never re-creates it, so "後で" stays dismissed.
     if (verdict.action === "subtle") {
       UI.showSubtle(document, verdict);
     } else {
@@ -169,6 +187,10 @@
     var adapter = pickAdapter(document);
     if (!adapter) return;
     var result = adapter.readSignals(document);
+    currentSignals = result.signals;
+    if (result.raw && typeof result.raw === "object") {
+      result.raw.shareMomentTrigger = lastShareTrigger;
+    }
     var verdict = window.ShareGuardCore.decide(result.signals);
     var inventorySummary = readInventorySummary(adapter);
     loadSettings(function (settings) {
@@ -186,7 +208,95 @@
       clearTimeout(retryTimer);
       retryTimer = null;
     }
+    // A new page view: the share-moment warning may fire again.
+    shareMomentShown = false;
+    shareMomentActive = false;
+    lastShareTrigger = null;
     evaluate();
+  }
+
+  // --- Share-moment detection (S3) -------------------------------------
+  // Two triggers, both exact-label matches via the core predicate:
+  // a capture-phase click on the "共有"/"Share" button, and a
+  // role="dialog" named "共有"/"Share" appearing in the DOM. The pure
+  // eligibility decision lives in ShareGuardCore.decideShareMoment;
+  // this is only the DOM wiring.
+
+  function accessibleLabel(node) {
+    if (!node || typeof node.getAttribute !== "function") return "";
+    var aria = node.getAttribute("aria-label");
+    if (aria) return aria;
+    return typeof node.textContent === "string" ? node.textContent : "";
+  }
+
+  function onShareMoment(trigger) {
+    var triggerChanged = lastShareTrigger !== trigger;
+    lastShareTrigger = trigger;
+    if (!shareMomentShown) {
+      var core = window.ShareGuardCore;
+      var verdict =
+        core && typeof core.decideShareMoment === "function"
+          ? core.decideShareMoment(currentSignals)
+          : null;
+      if (verdict && verdict.action === "banner" && window.ShareGuardUI) {
+        shareMomentShown = true;
+        shareMomentActive = true;
+        window.ShareGuardUI.showBanner(document, verdict, onMovePlaceholder);
+      }
+    }
+    // Refresh the diagnostics panel so one screenshot shows the trigger.
+    if (triggerChanged) evaluate();
+  }
+
+  function onDocumentClick(event) {
+    var core = window.ShareGuardCore;
+    if (!core || typeof core.isShareTriggerLabel !== "function") return;
+    var target = event && event.target;
+    if (!target || typeof target.closest !== "function") return;
+    var button = target.closest("button");
+    if (!button) return;
+    if (core.isShareTriggerLabel(accessibleLabel(button))) {
+      onShareMoment("click");
+    }
+  }
+
+  function checkShareDialog(node) {
+    var core = window.ShareGuardCore;
+    if (!core || typeof core.isShareTriggerLabel !== "function") return false;
+    if (!node || node.nodeType !== 1) return false;
+    var dialogs = [];
+    if (
+      typeof node.getAttribute === "function" &&
+      node.getAttribute("role") === "dialog"
+    ) {
+      dialogs.push(node);
+    }
+    if (typeof node.querySelectorAll === "function") {
+      var found = node.querySelectorAll('[role="dialog"]');
+      for (var i = 0; i < found.length; i++) dialogs.push(found[i]);
+    }
+    for (var j = 0; j < dialogs.length; j++) {
+      if (core.isShareTriggerLabel(accessibleLabel(dialogs[j]))) {
+        onShareMoment("dialog");
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function watchShareMoment() {
+    document.addEventListener("click", onDocumentClick, true);
+    if (typeof MutationObserver === "undefined") return;
+    var observer = new MutationObserver(function (mutations) {
+      for (var i = 0; i < mutations.length; i++) {
+        var added = mutations[i].addedNodes;
+        for (var j = 0; j < added.length; j++) {
+          if (checkShareDialog(added[j])) return;
+        }
+      }
+    });
+    var root = document.body || document.documentElement;
+    if (root) observer.observe(root, { childList: true, subtree: true });
   }
 
   function watchUrl() {
@@ -198,6 +308,7 @@
 
   function start() {
     evaluate();
+    watchShareMoment();
     setInterval(watchUrl, URL_WATCH_MS);
   }
 

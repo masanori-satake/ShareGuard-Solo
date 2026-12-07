@@ -3,6 +3,16 @@
 All notable changes to ShareGuard-Solo are documented here.
 このプロジェクトの notable な変更はここに記録します。
 
+## [0.6.0] - 2026-12-07
+
+### English
+
+- Share-moment warning (S3) and meeting-notes detection, from the workplace-tenant round (Step 4). Probing on a real work tenant proved page-level sharing state is not exposed in the Loop page DOM: sharing a page never raises the member-count button (My workspace is always 1), the "新規作成、未共有" chip exists only on newly created unshared pages, the "共有場所" flyout is identical shared/unshared, and the URL payload does not change. Warning on opening an already-shared personal page is therefore impossible from page signals, so the banner now fires at the moment sharing starts — a click on the "共有"/"Share" button or the share dialog appearing — on pages known to sit in personal storage (My workspace, Copilot Pages, workspace-less personal pages). It shows once per page view, dismissal is in-memory only, and unknown storage stays silent. Meeting notes are identifiable from their URL shape alone (an "m" meeting-metadata key, no "w", and "p.u" on the personal-OneDrive host), so they banner on open with owner-neutral wording — self versus other organiser is not distinguishable and is not presumed. Member count is no longer treated as sharing evidence anywhere. Loop adapter 0.2.0; diagnostics gain `hasMeetingKey`, `personalHost`, and `shareMomentTrigger`. 94 unit tests. Two existing tests that encoded the old premise (member count as sharing evidence; owner-unknown meeting notes staying silent) were updated to the new behaviour.
+
+### 日本語
+
+- 共有の瞬間の警告（S3）と会議メモ検出を追加した。職場テナントでの確認（Step 4）で、ページ単位の共有状態が Loop のページ画面には出ていないことが確定したためである。ページを共有してもメンバーボタンの人数は増えず（マイ ワークスペースは常に1人）、「新規作成、未共有」チップは新規作成直後の未共有ページだけに表示され、「共有場所」フライアウトは共有・未共有で同一、URL の中身も変わらない。共有済みの個人ページを開いた時点での警告は画面の信号からは不可能なので、バナーは共有を始める瞬間に出すようにした。「共有」ボタンのクリック、または共有ダイアログの出現を検知し、個人側に置かれていると判定できたページ（マイ ワークスペース、Copilot Pages、ワークスペース無しの個人ページ）で警告する。表示はページ表示ごとに1回まで、「後で」で閉じた状態はメモリ上だけに持ち、判定できないときは出さない。会議メモは URL の形（会議メタデータの `m` キーがあり、`w` が無く、`p.u` が個人用 OneDrive 側のホスト）から識別できるため、開いた時点でバナーを出す。自分が主催者か他者が主催者かは区別できないので、文言は所有者を前提にしない。メンバー数を共有の証拠として扱う判定は全廃した。Loop アダプタは 0.2.0。診断に `hasMeetingKey`、`personalHost`、`shareMomentTrigger` を追加した。単体テスト94件。旧前提を符号化していた既存テスト2件（メンバー数を共有の証拠とするもの、所有者不明の会議メモで沈黙するもの）は新しい挙動に合わせて更新した。
+
 ## [0.5.2] - 2026-12-05
 
 ### English
