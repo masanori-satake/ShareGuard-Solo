@@ -30,11 +30,24 @@
 //   - The "共有場所" flyout is in-page (heading "次の場所に共有"); it is
 //     read only when already open — this adapter never opens it.
 //
-// Remaining TODOs are the workplace-tenant differences only:
-//   - "マイ ワークスペース" / "My workspace" = the personal container
-//     (SharePoint Embedded) on work tenants; its URL/DOM landmarks.
-//   - Copilot Pages (the M365 Copilot app surface).
-//   - Meeting notes (.loop files, incl. who the owner is).
+// Workplace-tenant findings (probed on a real work tenant, 2026-12-07):
+//   - "マイ ワークスペース" (My workspace, the personal container) and
+//     Copilot Pages live on this same host and read exactly like the
+//     personal profile above: "w" present, member button "1 人の
+//     メンバー", connection button "マイ ワークスペース に接続しました".
+//   - Page-level sharing state is NOT exposed in the page DOM: sharing
+//     a page does not raise the member-count button (My workspace is
+//     always 1), the "新規作成、未共有" chip appears only on newly
+//     created unshared pages, and the "共有場所" flyout is identical
+//     shared/unshared. So "shared" is never claimed from DOM signals;
+//     the share moment itself is detected in content.js instead (S3).
+//   - Meeting notes ARE identifiable from the URL shape alone: the
+//     payload has an "m" key (meeting metadata), no "w", and "p.u"
+//     points at the personal-OneDrive host ("<tenant>-my.sharepoint.com")
+//     with "p.r" true. The owner (self vs other organiser) is not
+//     distinguishable — the URL path carries an owner identifier, but
+//     it is deliberately not used yet — so owner stays "unknown" and
+//     the core warns with owner-neutral copy.
 (function (global) {
   "use strict";
 
@@ -146,6 +159,35 @@
     if (path.indexOf("/p/") >= 0) return "loop-page";
     if (path === "" || path === "/") return "loop-home";
     return "unknown";
+  }
+
+  // Extract the host of a URL string without relying on the URL global.
+  function urlHost(url) {
+    if (typeof url !== "string") return "";
+    var schemeEnd = url.indexOf("://");
+    if (schemeEnd < 0) return "";
+    var rest = url.slice(schemeEnd + 3);
+    var slash = rest.indexOf("/");
+    var host = slash >= 0 ? rest.slice(0, slash) : rest;
+    var colon = host.indexOf(":");
+    if (colon >= 0) host = host.slice(0, colon);
+    return host.toLowerCase();
+  }
+
+  // Meeting-notes payload shape (work tenant, 2026-12-07): an "m" key
+  // (meeting metadata), no "w" key, and "p.u" on the personal-OneDrive
+  // host "<tenant>-my.sharepoint.com". All three must hold; any subset
+  // is not enough to claim the surface.
+  function meetingNotesShape(data) {
+    var hasMeetingKey = !!(data && data.m && typeof data.m === "object");
+    var pageHost =
+      data && data.p && typeof data.p.u === "string" ? urlHost(data.p.u) : "";
+    var personalHost = /-my\.sharepoint\.com$/.test(pageHost);
+    return {
+      hasMeetingKey: hasMeetingKey,
+      personalHost: personalHost,
+      isMeetingNotes: hasMeetingKey && personalHost && !data.w,
+    };
   }
 
   // ---------------------------------------------------------------------
@@ -311,18 +353,25 @@
   }
 
   // ---------------------------------------------------------------------
-  // Signal assembly (personal profile, as verified on a real account,
-  // 2026-12-05):
-  //   storage: no "w" -> personal. With "w": member count >= 2 -> shared,
-  //            <= 1 -> personal, button unreadable -> unknown.
-  //   shared:  member count >= 2 -> true. Otherwise "unknown": sharing a
-  //            page by link leaves no trace in the page URL (a
-  //            link-shared page's payload is identical to an unshared
-  //            one's, and "w.u" is simply the workspace's own content
-  //            URL) or in the DOM at load, and the share dialog is a
-  //            cross-origin iframe — so link-only sharing cannot be
-  //            told apart from unshared, and is not claimed either way.
-  //   owner:   cannot be determined on personal Loop -> always "unknown".
+  // Signal assembly (personal profile verified 2026-12-05, workplace
+  // tenant verified 2026-12-07):
+  //   surface: meeting-notes URL shape -> "meeting-note", else from the
+  //            path ("/p/" -> "loop-page", root -> "loop-home").
+  //   storage: meeting notes -> personal (the owner's OneDrive). Else
+  //            no "w" -> personal. With "w": member count >= 2 ->
+  //            shared, <= 1 -> personal, button unreadable -> unknown.
+  //            (A shared workspace whose only member is its creator
+  //            still reads "personal"; nothing in the DOM separates it
+  //            from My workspace. Known limitation.)
+  //   shared:  meeting notes -> true (shared with the participants by
+  //            nature). Otherwise always "unknown": page-level sharing
+  //            leaves no trace in the URL payload or the DOM (member
+  //            count never rises for page sharing, the unshared chip is
+  //            new-page-only, the flyout is identical either way), and
+  //            the share dialog is a cross-origin iframe. Neither
+  //            member count nor chip absence is sharing evidence; the
+  //            share moment is detected separately (S3, content.js).
+  //   owner:   cannot be determined -> always "unknown".
   // ---------------------------------------------------------------------
 
   function readSignals(doc) {
@@ -364,9 +413,18 @@
       }
     }
 
+    var meeting = meetingNotesShape(data);
+    if (meeting.isMeetingNotes) surface = "meeting-note";
+
     var storage = "unknown";
     var shared = "unknown";
-    if (data) {
+    if (meeting.isMeetingNotes) {
+      // The .loop file sits in one person's OneDrive (the organiser's,
+      // or whoever first opened the notes) and is shared with the
+      // meeting participants by nature.
+      storage = "personal";
+      shared = true;
+    } else if (data) {
       if (!hasWorkspace) {
         storage = "personal";
       } else if (memberCount === null) {
@@ -374,11 +432,8 @@
       } else {
         storage = memberCount >= 2 ? "shared" : "personal";
       }
-      // The only positive sharing evidence available on personal Loop
-      // is a member count of 2 or more. Below that, link sharing is
-      // undetectable, so the signal stays "unknown" rather than
-      // claiming the page is unshared.
-      if (memberCount !== null && memberCount >= 2) shared = true;
+      // "shared" stays "unknown" here on purpose: no DOM signal proves
+      // page-level sharing (see the header), so it is not claimed.
     }
 
     var signals = {
@@ -391,6 +446,8 @@
     var raw = {
       urlDecoded: decoded.ok,
       hasWorkspace: hasWorkspace,
+      hasMeetingKey: meeting.hasMeetingKey,
+      personalHost: meeting.personalHost,
       workspaceContentUrl: workspaceContentUrl,
       personalContentUrl: personalContentUrl,
       memberButtonText: memberButtonText,
@@ -406,12 +463,14 @@
   global.ShareGuardAdapters = global.ShareGuardAdapters || {};
   global.ShareGuardAdapters.loop = {
     name: "loop-personal",
-    version: "0.1.4",
+    version: "0.2.0",
     readSignals: readSignals,
     internals: {
       decodePageUrl: decodePageUrl,
       parseMemberCount: parseMemberCount,
       classifySurface: classifySurface,
+      meetingNotesShape: meetingNotesShape,
+      urlHost: urlHost,
     },
   };
 })(typeof globalThis !== "undefined" ? globalThis : this);

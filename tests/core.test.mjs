@@ -12,7 +12,8 @@ const source = readFileSync(
 );
 const ctx = vm.createContext({});
 vm.runInContext(source, ctx);
-const { decide, summarizeInventory } = ctx.ShareGuardCore;
+const { decide, decideShareMoment, isShareTriggerLabel, summarizeInventory } =
+  ctx.ShareGuardCore;
 
 const base = {
   surface: "loop-page",
@@ -112,16 +113,83 @@ test("unknown shared state -> nothing (never warn on a guess)", () => {
   assert.equal(v.reason, "shared-unknown");
 });
 
-test("meeting note with unknown owner -> nothing", () => {
-  const v = decide({ ...base, surface: "meeting-note", shared: "unknown" });
-  assert.equal(v.action, "none");
-  assert.equal(v.reason, "owner-unknown");
+test("meeting note with unknown owner -> banner, owner-neutral copy", () => {
+  // Superseded premise (2026-12-07): the adapter now identifies meeting
+  // notes from the URL shape, so personal storage is certain even when
+  // the owner is not. The copy must not presume the viewer owns it.
+  const v = decide({ ...base, surface: "meeting-note", shared: true });
+  assert.equal(v.action, "banner");
+  assert.equal(v.kind, "meeting-note-personal");
+  assert.equal(v.reason, "meeting-note-personal");
+  assert.match(v.message, /この会議メモは個人の場所にあります/);
+  assert.match(v.message, /紛失リスク/);
+  assert.doesNotMatch(v.message, /あなたの|主催者/);
 });
 
 test("missing signals -> nothing", () => {
   assert.equal(decide(null).action, "none");
   assert.equal(decide(undefined).action, "none");
   assert.equal(decide({}).action, "none");
+});
+
+// --- Share moment (S3) ---
+
+test("isShareTriggerLabel matches the share button/dialog labels exactly", () => {
+  assert.equal(isShareTriggerLabel("共有"), true);
+  assert.equal(isShareTriggerLabel("Share"), true);
+  assert.equal(isShareTriggerLabel(" share "), true);
+  assert.equal(isShareTriggerLabel("共有場所"), false);
+  assert.equal(isShareTriggerLabel("共有ワークスペースへ移動"), false);
+  assert.equal(isShareTriggerLabel("SharePoint"), false);
+  assert.equal(isShareTriggerLabel(""), false);
+  assert.equal(isShareTriggerLabel(null), false);
+  assert.equal(isShareTriggerLabel(undefined), false);
+});
+
+test("share moment on a personal page -> banner", () => {
+  const v = decideShareMoment({ ...base, shared: "unknown" });
+  assert.equal(v.action, "banner");
+  assert.equal(v.kind, "share-moment");
+  assert.equal(v.reason, "share-moment-personal");
+  assert.match(v.message, /このまま共有しても/);
+  assert.match(v.message, /紛失リスク/);
+});
+
+test("share moment on a copilot page -> banner", () => {
+  const v = decideShareMoment({
+    ...base,
+    surface: "copilot-page",
+    shared: "unknown",
+  });
+  assert.equal(v.action, "banner");
+  assert.equal(v.kind, "share-moment");
+});
+
+test("share moment on shared storage -> nothing", () => {
+  const v = decideShareMoment({ ...base, storage: "shared" });
+  assert.equal(v.action, "none");
+  assert.equal(v.reason, "shared-storage");
+});
+
+test("share moment with unknown storage -> nothing (never warn on a guess)", () => {
+  const v = decideShareMoment({ ...base, storage: "unknown" });
+  assert.equal(v.action, "none");
+  assert.equal(v.reason, "storage-unknown");
+});
+
+test("share moment on a meeting note -> nothing (it already banners)", () => {
+  const v = decideShareMoment({ ...base, surface: "meeting-note" });
+  assert.equal(v.action, "none");
+  assert.equal(v.reason, "meeting-note-banner");
+});
+
+test("share moment with unknown surface or no signals -> nothing", () => {
+  assert.equal(
+    decideShareMoment({ ...base, surface: "unknown" }).action,
+    "none",
+  );
+  assert.equal(decideShareMoment(null).action, "none");
+  assert.equal(decideShareMoment({}).action, "none");
 });
 
 // --- Inventory (S4) ---
