@@ -325,6 +325,11 @@
         : "移動先が未登録です。設定画面の「移動先リスト」で共有ワークスペースを登録すると、ここで選べるようになります。未登録のままでも、下の一般形の手順は使えます。",
       titleMark: MOVE_TITLE_MARK,
       stampText: stampText,
+      // The unedited stamp is the detection key for an existing
+      // stamp. The panel lets the user edit stampText before
+      // inserting; that edited value must not become the only key,
+      // or an existing stamp would be missed and duplicated.
+      stampDetectionText: stampText,
       stampNote:
         "刻印文は入れる前に編集できます。" +
         MOVE_LINK_PLACEHOLDER +
@@ -377,12 +382,21 @@
   // Matching is on the stamp's first line, whitespace-normalised,
   // because editors reflow line breaks and the read-back text rarely
   // matches the inserted text byte for byte.
+  function normalizeStampDates(text) {
+    // The stamp carries the copy date, but an existing stamp must
+    // still be recognised when the panel is opened on a later day.
+    // Dates therefore never take part in the match.
+    return text
+      .replace(/\d{4}[-/.]\d{1,2}[-/.]\d{1,2}/g, "{date}")
+      .replace(/\d{4}年\d{1,2}月\d{1,2}日/g, "{date}");
+  }
+
   function normalizeStampText(text) {
     if (typeof text !== "string") return "";
     // Whitespace is removed, not collapsed: in Japanese text an
     // editor's line break may read back with or without a space
     // where the stamp has none, and either form must match.
-    return text.replace(/[\s　]+/g, "");
+    return normalizeStampDates(text).replace(/[\s　]+/g, "");
   }
 
   function stampHead(stampText) {
@@ -406,9 +420,42 @@
   // and the same words deep in the body are not the stamp.
   function stampPresentNearTop(pageText, stampText) {
     var head = stampHead(stampText);
-    if (!head) return false;
-    var pageHead = normalizeStampText(pageText).slice(0, 1000);
-    return pageHead.indexOf(head) >= 0;
+    if (!head || typeof pageText !== "string") return false;
+    // Compact the page text the same way as the stamp, but remember
+    // where line/block boundaries fall. A long head is specific
+    // enough to match anywhere near the top; a short stamp must
+    // stand as its own line or block, or unrelated body text that
+    // merely contains the same words would count as stamped.
+    var text = normalizeStampDates(pageText);
+    var compact = "";
+    var boundaries = { 0: true };
+    var atBoundary = true;
+    for (var i = 0; i < text.length && compact.length < 1000; i++) {
+      var ch = text[i];
+      if (ch === "\n" || ch === "\r") {
+        boundaries[compact.length] = true;
+        atBoundary = true;
+      } else if (/[\s　]/.test(ch)) {
+        continue;
+      } else {
+        if (atBoundary) boundaries[compact.length] = true;
+        compact += ch;
+        atBoundary = false;
+      }
+    }
+    if (i >= text.length) boundaries[compact.length] = true;
+    var from = 0;
+    for (;;) {
+      var index = compact.indexOf(head, from);
+      if (index < 0) return false;
+      if (
+        head.length >= 20 ||
+        (boundaries[index] && boundaries[index + head.length])
+      ) {
+        return true;
+      }
+      from = index + 1;
+    }
   }
 
   // The text actually inserted: the stamp as edited in the panel,

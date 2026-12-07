@@ -433,6 +433,34 @@ test("stamp present: a short first line falls back to the whole stamp", () => {
   assert.equal(stampPresentNearTop("複製済みの資料一覧", short), false);
 });
 
+test("stamp present: an existing stamp is recognised on a later day", () => {
+  const stampedYesterday = stamp.replace("2026-12-07", "2026-12-06");
+  assert.equal(
+    stampPresentNearTop(stampedYesterday + "\n\n本文の最初の行", stamp),
+    true,
+  );
+});
+
+test("stamp present: a short stamp must stand as its own line", () => {
+  // The same words inside unrelated body text are not the stamp.
+  assert.equal(stampPresentNearTop("複製済みの資料一覧", "複製済み"), false);
+  assert.equal(stampPresentNearTop("資料は複製済みです", "複製済み"), false);
+  // As its own line at the top, it is.
+  assert.equal(
+    stampPresentNearTop("複製済み\n\n本文の最初の行", "複製済み"),
+    true,
+  );
+});
+
+test("move guide: detection text is the unedited stamp", () => {
+  const g = buildMoveGuide({
+    surface: "loop-page",
+    destination: moveDestination,
+    date: "2026-12-07",
+  });
+  assert.equal(g.stampDetectionText, g.stampText);
+});
+
 test("stamp insert text: trimmed stamp plus a separating blank line", () => {
   assert.equal(buildStampInsertText("  刻印文です。\n"), "刻印文です。\n\n");
   assert.equal(buildStampInsertText(""), null);

@@ -338,21 +338,25 @@
         }
         insertBtn.disabled = true;
         stampStatus.textContent = "挿入しています…";
-        callbacks.onInsertStamp(stamp.value, function (result) {
-          insertBtn.disabled = false;
-          if (result === "inserted") {
-            stampStatus.textContent =
-              "ページの先頭に挿入しました。リンク部分をコピー先ページのリンクに差し替えてください。";
-          } else if (result === "already") {
-            stampStatus.textContent =
-              "刻印文はすでにページの先頭に入っています。二重には入れませんでした。";
-          } else if (result === "empty") {
-            stampStatus.textContent = "刻印文が空です。";
-          } else {
-            stampStatus.textContent =
-              "挿入を確認できませんでした。ページの先頭を確認し、入っていなければ刻印文をコピーして貼ってください。";
-          }
-        });
+        callbacks.onInsertStamp(
+          stamp.value,
+          guide.stampDetectionText || guide.stampText,
+          function (result) {
+            insertBtn.disabled = false;
+            if (result === "inserted") {
+              stampStatus.textContent =
+                "ページの先頭に挿入しました。リンク部分をコピー先ページのリンクに差し替えてください。";
+            } else if (result === "already") {
+              stampStatus.textContent =
+                "刻印文はすでにページの先頭に入っています。二重には入れませんでした。";
+            } else if (result === "empty") {
+              stampStatus.textContent = "刻印文が空です。";
+            } else {
+              stampStatus.textContent =
+                "挿入を確認できませんでした。ページの先頭を確認し、入っていなければ刻印文をコピーして貼ってください。";
+            }
+          },
+        );
       });
       copyBtn.addEventListener("click", function () {
         copyStampText(doc, stamp, function (ok) {

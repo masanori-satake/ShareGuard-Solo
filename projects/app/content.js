@@ -301,24 +301,22 @@
     var selection = doc.getSelection && doc.getSelection();
     if (!selection) return false;
     var range = doc.createRange();
-    var walker =
-      typeof doc.createTreeWalker === "function"
-        ? doc.createTreeWalker(editor, NodeFilter.SHOW_TEXT)
-        : null;
-    var firstText = walker ? walker.nextNode() : null;
-    if (firstText) {
-      range.setStart(firstText, 0);
-    } else {
-      range.setStart(editor, 0);
-    }
+    // The start boundary of the editor itself, not the first text
+    // node: leading empty blocks or non-text content must not push
+    // the stamp below the top of the body.
+    range.setStart(editor, 0);
     range.collapse(true);
     selection.removeAllRanges();
     selection.addRange(range);
     return true;
   }
 
+  // stampText is what gets inserted (as edited in the panel);
+  // detectionText is the unedited stamp used to recognise an
+  // existing one. They are kept apart so editing the stamp in the
+  // panel cannot hide an existing stamp and duplicate it.
   // done(result): "inserted" | "already" | "empty" | "failed".
-  function insertStamp(stampText, done) {
+  function insertStamp(stampText, detectionText, done) {
     var core = window.ShareGuardCore;
     var finished = false;
     function finish(result) {
@@ -341,7 +339,11 @@
       finish("failed");
       return;
     }
-    if (core.stampPresentNearTop(editorHeadText(editor), stampText)) {
+    var headText = editorHeadText(editor);
+    if (
+      core.stampPresentNearTop(headText, detectionText) ||
+      core.stampPresentNearTop(headText, stampText)
+    ) {
       finish("already");
       return;
     }
