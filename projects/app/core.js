@@ -387,8 +387,8 @@
     // still be recognised when the panel is opened on a later day.
     // Dates therefore never take part in the match.
     return text
-      .replace(/\d{4}[-/.]\d{1,2}[-/.]\d{1,2}/g, "{date}")
-      .replace(/\d{4}年\d{1,2}月\d{1,2}日/g, "{date}");
+      .replace(/\d{4}\s*[-/.]\s*\d{1,2}\s*[-/.]\s*\d{1,2}/g, "{date}")
+      .replace(/\d{4}\s*年\s*\d{1,2}\s*月\s*\d{1,2}\s*日/g, "{date}");
   }
 
   function normalizeStampText(text) {
@@ -405,9 +405,11 @@
     for (var i = 0; i < lines.length; i++) {
       var line = normalizeStampText(lines[i]);
       if (line) {
-        // A very short first line (a terse org template) would match
-        // unrelated page text; fall back to the whole stamp then.
-        return line.length >= 8
+        // A short first line (a terse org template) is not specific
+        // enough on its own, and its end boundary may read back as
+        // a space rather than a line break; match the whole stamp
+        // then, so recognition does not depend on that boundary.
+        return line.length >= 20
           ? line.slice(0, 60)
           : normalizeStampText(stampText).slice(0, 60);
       }
@@ -443,7 +445,17 @@
         atBoundary = false;
       }
     }
-    if (i >= text.length) boundaries[compact.length] = true;
+    if (i >= text.length) {
+      boundaries[compact.length] = true;
+    } else if (compact.length >= 1000) {
+      // A stamp ending exactly at the search limit still counts as
+      // its own line when what follows is a line break or the end.
+      var j = i;
+      while (j < text.length && /[ \t　]/.test(text[j])) j++;
+      if (j >= text.length || text[j] === "\n" || text[j] === "\r") {
+        boundaries[compact.length] = true;
+      }
+    }
     var from = 0;
     for (;;) {
       var index = compact.indexOf(head, from);

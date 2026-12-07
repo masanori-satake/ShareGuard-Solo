@@ -459,6 +459,28 @@ test("stamp present: a short stamp must stand as its own line", () => {
   );
 });
 
+test("stamp present: a line break inside the date still matches", () => {
+  const broken = stamp.replace("2026-12-07", "2026-\n12-06");
+  assert.equal(
+    stampPresentNearTop(broken + "\n\n本文の最初の行", stamp),
+    true,
+  );
+});
+
+test("stamp present: short first line matches on the whole stamp", () => {
+  const multi =
+    "複製済みのお知らせ\nこのページの正本は共有ワークスペースにあります。";
+  // Read back with the line break turned into a space.
+  const readBack =
+    "複製済みのお知らせ このページの正本は共有ワークスペースにあります。\n本文";
+  assert.equal(stampPresentNearTop(readBack, multi), true);
+});
+
+test("stamp present: short stamp ending at the search limit", () => {
+  const page = "あ".repeat(996) + "\n複製済み\n本文";
+  assert.equal(stampPresentNearTop(page, "複製済み"), true);
+});
+
 test("move guide: detection text is the unedited stamp", () => {
   const g = buildMoveGuide({
     surface: "loop-page",
