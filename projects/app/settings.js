@@ -3,9 +3,10 @@
 // service worker, the content script, and the Node test suite.
 //
 // Three layers of state (all in chrome.storage.local, never synced):
-//   personal  (shareguard.settings.v1): the diagnostics flag plus the
-//             personal layer of the destination list (own additions,
-//             hidden org ids, last used destination).
+//   personal  (shareguard.settings.v1): the diagnostics flag, the
+//             inventory-button visibility preference, plus the personal
+//             layer of the destination list (own additions, hidden org
+//             ids, last used destination).
 //   org state (shareguard.org.v1): the org settings as distributed by
 //             file import or URL fetch, with their provenance. Only
 //             validated data is ever stored here.
@@ -174,11 +175,18 @@
   }
 
   // Sanitize a stored personal record into a known shape. The personal
-  // layer holds only: own destination additions, the org destination ids
-  // the user hid, and the last used destination id.
+  // layer holds only: the inventory-button visibility preference (on
+  // unless explicitly turned off), own destination additions, the org
+  // destination ids the user hid, and the last used destination id.
   function normalizePersonal(raw) {
-    var personal = { destinations: [], hiddenOrgIds: [], lastUsedId: null };
+    var personal = {
+      inventoryButton: true,
+      destinations: [],
+      hiddenOrgIds: [],
+      lastUsedId: null,
+    };
     if (!isPlainObject(raw)) return personal;
+    personal.inventoryButton = raw.inventoryButton !== false;
     if (Array.isArray(raw.destinations)) {
       var seen = new Set();
       raw.destinations.forEach(function (item) {
@@ -206,6 +214,7 @@
 
   function clonePersonal(personal) {
     return {
+      inventoryButton: personal.inventoryButton !== false,
       destinations: personal.destinations.slice(),
       hiddenOrgIds: personal.hiddenOrgIds.slice(),
       lastUsedId: personal.lastUsedId,

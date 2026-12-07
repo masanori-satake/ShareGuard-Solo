@@ -1,9 +1,10 @@
 // ShareGuard-Solo options page.
 //
 // State (all chrome.storage.local, never synced):
-//   shareguard.settings.v1 — personal record: the diagnostics flag plus
-//     the personal layer of the destination list (destinations,
-//     hiddenOrgIds, lastUsedId), managed through ShareGuardSettings.
+//   shareguard.settings.v1 — personal record: the diagnostics flag, the
+//     inventory-button visibility preference, plus the personal layer
+//     of the destination list (destinations, hiddenOrgIds, lastUsedId),
+//     managed through ShareGuardSettings.
 //   shareguard.org.v1 — org-state record written by file import here or
 //     by the background worker's URL fetch (the worker owns fetching;
 //     this page only edits records and asks it to refetch).
@@ -49,6 +50,7 @@
   function persistPersonal() {
     var record = {
       diagnostics: !!state.personalRecord.diagnostics,
+      inventoryButton: state.personal.inventoryButton !== false,
       destinations: state.personal.destinations,
       hiddenOrgIds: state.personal.hiddenOrgIds,
       lastUsedId: state.personal.lastUsedId,
@@ -313,6 +315,7 @@
 
   function renderAll() {
     $("diagnostics").checked = !!state.personalRecord.diagnostics;
+    $("inventory-button").checked = state.personal.inventoryButton !== false;
     renderOrgStatus();
     renderTokenStatus();
     renderDestinations();
@@ -353,6 +356,11 @@
   function init() {
     $("diagnostics").addEventListener("change", function () {
       state.personalRecord.diagnostics = $("diagnostics").checked;
+      persistPersonal();
+    });
+
+    $("inventory-button").addEventListener("change", function () {
+      state.personal.inventoryButton = $("inventory-button").checked;
       persistPersonal();
     });
 

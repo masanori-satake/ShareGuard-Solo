@@ -36,7 +36,13 @@ function btn(text, ariaLabel) {
   };
 }
 
-function stubDoc({ url = "", title = "", buttons = [], headings = [] } = {}) {
+function stubDoc({
+  url = "",
+  title = "",
+  buttons = [],
+  headings = [],
+  treeItems = [],
+} = {}) {
   return {
     location: { href: url },
     URL: url,
@@ -44,8 +50,41 @@ function stubDoc({ url = "", title = "", buttons = [], headings = [] } = {}) {
     querySelectorAll(selector) {
       if (selector === "button") return buttons;
       if (selector === '[role="textbox"]') return [];
+      if (selector === '[data-testid="page-tree"] [role="treeitem"]') {
+        return treeItems;
+      }
       if (selector.includes("h1")) return headings;
       return [];
+    },
+  };
+}
+
+function treeItem({
+  title,
+  level = "1",
+  setsize = "125",
+  icon = null,
+  ariaLabel = null,
+}) {
+  return {
+    getAttribute(name) {
+      if (name === "title") return title;
+      if (name === "aria-level") return level;
+      if (name === "aria-setsize") return setsize;
+      if (name === "aria-label") return ariaLabel;
+      return null;
+    },
+    querySelectorAll(selector) {
+      if (selector !== "img" || !icon) return [];
+      return [
+        {
+          src:
+            "https://res.cdn.office.net/files/fabric-cdn-prod/assets/item-types/20/" +
+            icon +
+            ".svg",
+          getAttribute: () => null,
+        },
+      ];
     },
   };
 }
@@ -381,7 +420,7 @@ test("Loop home -> surface loop-home only", () => {
 
 test("adapter identity is the personal profile", () => {
   assert.equal(loop.name, "loop-personal");
-  assert.equal(loop.version, "0.2.0");
+  assert.equal(loop.version, "0.3.0");
 });
 
 // --- meeting notes (work tenant, 2026-12-07) ------------------------------
@@ -567,4 +606,75 @@ test("core integration: owner-only workspace page -> silence", () => {
   );
   const verdict = full.ShareGuardCore.decide(signals);
   assert.equal(verdict.action, "none");
+});
+
+// --- inventory page tree (S4, work tenant 2026-12-07) ---------------------
+
+test("readInventory reads titles, types, and the declared total", () => {
+  const inv = loop.readInventory(
+    stubDoc({
+      treeItems: [
+        treeItem({ title: "新規作成、未共有", icon: "loop" }),
+        treeItem({ title: "AIで働き方を本質的に変える", icon: "aipage" }),
+        treeItem({ title: "種別不明の項目", icon: null }),
+      ],
+    }),
+  );
+  assert.deepEqual(JSON.parse(JSON.stringify(inv.entries)), [
+    { title: "新規作成、未共有", type: "page", level: 1 },
+    { title: "AIで働き方を本質的に変える", type: "copilot", level: 1 },
+    { title: "種別不明の項目", type: "other", level: 1 },
+  ]);
+  assert.equal(inv.treeCount, 3);
+  assert.equal(inv.setsize, 125);
+  assert.equal(inv.total, 125);
+});
+
+test("readInventory falls back to the row aria-label without its suffix", () => {
+  const inv = loop.readInventory(
+    stubDoc({
+      treeItems: [
+        treeItem({
+          title: null,
+          setsize: "1",
+          icon: "loop",
+          ariaLabel: "タイトル属性なし ページ",
+        }),
+      ],
+    }),
+  );
+  assert.equal(inv.entries[0].title, "タイトル属性なし");
+  assert.equal(inv.setsize, 1);
+});
+
+test("readInventory without a page tree is empty, never throws", () => {
+  const inv = loop.readInventory(stubDoc({}));
+  assert.equal(inv.entries.length, 0);
+  assert.equal(inv.treeCount, 0);
+  assert.equal(inv.setsize, null);
+  assert.equal(loop.readInventory(null).entries.length, 0);
+});
+
+test("core integration: partial tree stays honestly partial", () => {
+  const full = loadScripts([
+    "../projects/app/core.js",
+    "../projects/app/adapters/loop.js",
+  ]);
+  const inv = full.ShareGuardAdapters.loop.readInventory(
+    stubDoc({
+      treeItems: [
+        treeItem({ title: "通常ページ", icon: "loop" }),
+        treeItem({ title: "Copilot Page", icon: "aipage" }),
+      ],
+    }),
+  );
+  const summary = full.ShareGuardCore.summarizeInventory(
+    inv.entries,
+    inv.total,
+  );
+  assert.equal(summary.total, 125);
+  assert.equal(summary.rendered, 2);
+  assert.equal(summary.partial, true);
+  assert.equal(summary.counts.page, 1);
+  assert.equal(summary.counts.copilot, 1);
 });

@@ -1,6 +1,6 @@
 # ShareGuard-Solo
 
-[![version](https://img.shields.io/badge/version-0.6.0-blue)](projects/app/manifest.json)
+[![version](https://img.shields.io/badge/version-0.7.0-blue)](projects/app/manifest.json)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![Privacy: 100% Local](https://img.shields.io/badge/Privacy-100%25%20Local-brightgreen)](#privacy)
 [![Manifest V3](https://img.shields.io/badge/Manifest-V3-orange)](projects/app/manifest.json)
@@ -29,7 +29,7 @@ State lives on the pages themselves (a mark in the title, a notice at the top, p
 
 - **Loss-risk banner at the share moment** — page-level sharing state is not exposed in the Loop page itself, so the warning fires when sharing starts: clicking Share on a personally stored page (My workspace, a Copilot Page) shows a banner explaining the risk in plain facts and offering the move to a shared workspace.
 - **Meeting-note banner** — meeting notes are recognised from their URL shape and carry the banner on open: they live in one person's OneDrive, whoever that person is, and are shared with the participants by nature.
-- **Inventory (planned)** — a periodic list of "personally owned but shared" pages, so each member can see how much loss risk they hold.
+- **Inventory** — on a personally stored page, a quiet "棚卸し" (inventory) button lists the pages sitting in your personal space, read from Loop's page tree with a breakdown by type. Whether each page is shared cannot be determined from the screen, and meeting notes are not in the tree; the panel states both bounds instead of guessing. The button can be hidden in settings.
 - **Departure mode (planned)** — the inventory as a step-by-step checklist for when a transfer or departure is decided.
 - **Copy flow (planned)** — for pages that cannot be moved (such as .loop meeting notes): guided copy to a shared workspace, a stamp on the source marking it as no longer the master, and locking the source against further edits.
 - **Organisation settings by distribution** — nothing organisation-specific is hardcoded. Recommended destinations, stamp wording, and guideline links arrive as a settings file: import a JSON file, or register a URL and the extension refetches it every 12 hours (with an optional per-URL access token for SSO-backed servers). Distributed settings are validated before use, and the standard destination list can be extended with your own entries and trimmed by hiding entries.
@@ -45,6 +45,8 @@ S4 inventory mock (0.3.0): the detection core can now classify a whole list of p
 Settings distribution (0.4.0): a settings module validates distributed settings against a fixed schema (unknown keys dropped, https-only URLs, length caps) and merges the org destination list with personal additions; a background worker refetches a registered settings URL every 12 hours and keeps the previous settings when a fetch fails. The whole flow is verified at home with fixtures and a local settings server; the workplace round (Step 4) still covers the real Loop list screen and the banner-positive case.
 
 Authoring (0.5.0): the options page also creates the distributed settings file — an administrator fills in a form (destinations, stamp template, guideline URL, surfaces, banner strength) instead of hand-writing JSON, and the form's output passes through the same validation as the import side. Clicking the toolbar icon opens the options page.
+
+Inventory (0.7.0): workplace probing found the real list screen — Loop's page tree (`page-tree` treeitems carrying title, declared total, and a type icon; avatar groups are not a sharing signal). The 0.3.0 mock's at-risk classification is replaced by an honest personal-space inventory: a settings-toggleable button on personally stored pages opens a panel counting and listing those pages by type, saying plainly when only part of the tree rendered, that sharing state cannot be determined from the screen, and that meeting notes are excluded. Loop adapter 0.3.0.
 
 Share moment and meeting notes (0.6.0): the workplace round (Step 4, 2026-12-07) proved that page-level sharing state is not exposed in the Loop page DOM — sharing a page never raises the member-count button, the unshared chip exists only on newly created pages, and the shared-locations flyout is identical either way — so warning on opening an already-shared page is impossible from page signals. Instead the banner fires at the share moment (Share button click or share dialog) on personally stored pages, and meeting notes, which are identifiable from their URL shape, banner on open with owner-neutral wording. The Loop adapter is now 0.2.0.
 
@@ -72,7 +74,7 @@ ShareGuard-Solo は利用者側の対策です。ページが個人側に置か�
 
 - **共有の瞬間の紛失リスクバナー** — ページ単位の共有状態は Loop のページ画面には出ていないため、警告は共有を始める瞬間に出ます。個人側に置かれたページ（マイ ワークスペース、Copilot Pages）で「共有」を押すと、リスクを事実として伝え、共有ワークスペースへの移動を案内するバナーが出ます。
 - **会議メモのバナー** — 会議メモは URL の形から識別でき、開いた時点でバナーが出ます。誰のものかによらず個人の OneDrive にあり、参加者と共有されているのが前提だからです。
-- **棚卸し（予定）** — 「個人所有のまま共有されているページ」の一覧を定期的に示し、各自が自分のリスク量を実感できるようにします。
+- **棚卸し** — 個人側に置かれたページで、静かな「棚卸し」ボタンから、個人の場所にあるページの一覧を Loop のページ一覧（ツリー）から読み取って種別ごとに示します。各ページが共有中かどうかは画面からは判定できず、会議メモは一覧に含まれません。推測せず、その限界をパネルに明記します。ボタンは設定で非表示にできます。
 - **退職モード（予定）** — 異動・退職が決まったとき、棚卸しの一覧を順に処理するチェックリストとして使えます。
 - **複製フロー（予定）** — 会議メモ（.loop）など直接「移動」できないもののために、共有ワークスペースへの複製、コピー元への刻印（マスターでないことの明示）、コピー元のロックを支援します。
 - **組織設定の配布** — 組織依存の部分はハードコードしません。推奨の移動先リスト、刻印文言、ガイドラインへのリンクは設定ファイルで配ります。JSON ファイルの読み込み、または URL の登録（12時間ごとに自動で再取得。SSO の裏のサーバ向けに URL 専用のアクセストークンにも対応）。配布された設定は検証してから使い、標準の移動先リストには自分の格納先を足したり、不要な項目を非表示にしたりできます。
@@ -88,6 +90,8 @@ S4 棚卸しモック（0.3.0）: 検出コアがページの一覧をまとめ�
 設定配布（0.4.0）: 設定モジュールが配布設定を固定スキーマで検証し（未知のキーは除去、URL は https のみ、長さ上限）、組織の移動先リストと個人の追加を合成します。バックグラウンドのワーカーが登録された設定 URL を12時間ごとに再取得し、失敗したら前回の設定を保持します。自宅ではフィクスチャとローカルの設定サーバで一連の流れを確認済みです。職場ラウンド（Step 4）では実 Loop の一覧画面と、バナーが出るケースを確認します。
 
 設定の作成（0.5.0）: 設定画面では配布用設定ファイルも作れます。管理者が JSON を手書きせず、フォームで移動先・刻印文言・ガイドライン URL・対象画面・バナーの強さを入力すると、取り込み側と同じ検証を通したファイルが出力されます。ツールバーのアイコンをクリックすると設定画面が開きます。
+
+棚卸し（0.7.0）: 職場での確認で実際の一覧画面が分かりました。Loop のページ一覧はツリー表示で、各行がタイトル・宣言された総数・種別アイコンを持ちます（アバター群は共有の信号ではありません）。0.3.0 モックの「紛失リスク」分類は、正直な個人スペース棚卸しに置き換えました。個人側に置かれたページに設定で切り替えられるボタンを出し、個人の場所にあるページを種別ごとに数えて一覧します。ツリーの一部しか描画されていない場合はその旨を明記し、共有状態は画面から判定できないこと、会議メモは含まれないことも明記します。Loop アダプタは 0.3.0 です。
 
 共有の瞬間と会議メモ（0.6.0）: 職場ラウンド（Step 4、2026-12-07）で、ページ単位の共有状態が Loop のページ画面には出ていないことが確定しました（ページを共有してもメンバーボタンの人数は増えず、未共有チップは新規作成直後のページだけ、共有場所フライアウトも共有・未共有で同一）。そのため、共有済みページを開いた時点の警告は画面の信号からは不可能です。代わりに、個人側に置かれたページで共有を始める瞬間（「共有」ボタンのクリック、または共有ダイアログの出現）にバナーを出し、URL の形から識別できる会議メモは開いた時点で、所有者を前提にしない文言のバナーを出します。Loop アダプタは 0.2.0 になりました。
 
