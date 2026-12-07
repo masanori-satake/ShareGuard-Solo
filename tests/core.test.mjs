@@ -461,10 +461,7 @@ test("stamp present: a short stamp must stand as its own line", () => {
 
 test("stamp present: a line break inside the date still matches", () => {
   const broken = stamp.replace("2026-12-07", "2026-\n12-06");
-  assert.equal(
-    stampPresentNearTop(broken + "\n\n本文の最初の行", stamp),
-    true,
-  );
+  assert.equal(stampPresentNearTop(broken + "\n\n本文の最初の行", stamp), true);
 });
 
 test("stamp present: short first line matches on the whole stamp", () => {
