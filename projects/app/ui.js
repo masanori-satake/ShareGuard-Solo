@@ -261,11 +261,7 @@
       stampTitle.style.cssText = "display:block;margin-top:10px;";
       body.appendChild(stampTitle);
 
-      var titleMark = el(
-        doc,
-        "div",
-        "タイトル先頭の印: " + guide.titleMark,
-      );
+      var titleMark = el(doc, "div", "タイトル先頭の印: " + guide.titleMark);
       titleMark.style.cssText = "margin:4px 0;";
       body.appendChild(titleMark);
 
@@ -307,8 +303,7 @@
       body.appendChild(copyRow);
 
       var stampNote = el(doc, "div", guide.stampNote);
-      stampNote.style.cssText =
-        "margin-top:6px;color:#64748b;font-size:12px;";
+      stampNote.style.cssText = "margin-top:6px;color:#64748b;font-size:12px;";
       body.appendChild(stampNote);
 
       if (guide.guidelineUrl) {
@@ -342,9 +337,7 @@
       try {
         textarea.focus();
         textarea.select();
-        ok =
-          typeof doc.execCommand === "function" &&
-          doc.execCommand("copy");
+        ok = typeof doc.execCommand === "function" && doc.execCommand("copy");
       } catch (e) {
         ok = false;
       }

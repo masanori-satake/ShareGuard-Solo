@@ -230,7 +230,10 @@ test("move guide: page steps use the tree row copy item, never add", () => {
   assert.match(g.caution, /実体と持ち主は個人側に残る/);
   assert.match(g.caution, /紛失リスクは解消しません/);
   assert.match(g.stampText, /2026-12-07/);
-  assert.match(g.stampText, /共有ワークスペース「プロジェクト共有ワークスペース」/);
+  assert.match(
+    g.stampText,
+    /共有ワークスペース「プロジェクト共有ワークスペース」/,
+  );
   assert.match(g.stampText, /〈コピー先ページのリンクを貼る〉/);
   assert.match(g.stampText, /このページはマスターではありません/);
 });
