@@ -184,7 +184,10 @@ test("share moment on a meeting note -> nothing (it already banners)", () => {
 });
 
 test("share moment with unknown surface or no signals -> nothing", () => {
-  assert.equal(decideShareMoment({ ...base, surface: "unknown" }).action, "none");
+  assert.equal(
+    decideShareMoment({ ...base, surface: "unknown" }).action,
+    "none",
+  );
   assert.equal(decideShareMoment(null).action, "none");
   assert.equal(decideShareMoment({}).action, "none");
 });

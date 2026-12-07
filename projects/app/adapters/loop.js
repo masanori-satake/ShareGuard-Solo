@@ -179,15 +179,9 @@
   // "<tenant>-my.sharepoint.com". Both must hold; either alone is not
   // enough to claim the surface.
   function meetingNotesShape(data) {
-    var hasMeetingKey = !!(
-      data &&
-      data.m &&
-      typeof data.m === "object"
-    );
+    var hasMeetingKey = !!(data && data.m && typeof data.m === "object");
     var pageHost =
-      data && data.p && typeof data.p.u === "string"
-        ? urlHost(data.p.u)
-        : "";
+      data && data.p && typeof data.p.u === "string" ? urlHost(data.p.u) : "";
     var personalHost = /-my\.sharepoint\.com$/.test(pageHost);
     return {
       hasMeetingKey: hasMeetingKey,
