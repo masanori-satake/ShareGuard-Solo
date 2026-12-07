@@ -405,7 +405,10 @@ test("stamp present: the same words deep in the body are not the stamp", () => {
 test("stamp present: a short first line falls back to the whole stamp", () => {
   const short = "複製済み\nこのページの正本は共有ワークスペースにあります。";
   assert.equal(
-    stampPresentNearTop("複製済み このページの正本は共有ワークスペースにあります。", short),
+    stampPresentNearTop(
+      "複製済み このページの正本は共有ワークスペースにあります。",
+      short,
+    ),
     true,
   );
   // The short first line alone, in unrelated text, must not match.

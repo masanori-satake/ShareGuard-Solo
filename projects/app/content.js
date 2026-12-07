@@ -277,9 +277,7 @@
         "";
       if (/タイトル|title|検索|search/i.test(label)) continue;
       var rects =
-        typeof node.getClientRects === "function"
-          ? node.getClientRects()
-          : [];
+        typeof node.getClientRects === "function" ? node.getClientRects() : [];
       if (!rects.length) continue;
       var area = rects[0].width * rects[0].height;
       if (area > bestArea) {
@@ -365,10 +363,7 @@
     setTimeout(function () {
       var present = false;
       try {
-        present = core.stampPresentNearTop(
-          editorHeadText(editor),
-          stampText,
-        );
+        present = core.stampPresentNearTop(editorHeadText(editor), stampText);
       } catch (e) {
         present = false;
       }
