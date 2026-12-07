@@ -259,8 +259,12 @@ test("move guide: page steps use the tree row copy item, never add", () => {
   // Edit lock right after stamping, named apart from the sharing
   // permission change: copy -> confirm master -> stamp -> lock.
   const stampAt = steps.indexOf("刻印文を入れます");
-  const editLockAt = steps.indexOf("「ページをロックする」を選び、すぐに編集を止めます");
-  const sharingLockAt = steps.indexOf("共有権限を、他のメンバーが編集できない状態");
+  const editLockAt = steps.indexOf(
+    "「ページをロックする」を選び、すぐに編集を止めます",
+  );
+  const sharingLockAt = steps.indexOf(
+    "共有権限を、他のメンバーが編集できない状態",
+  );
   assert.ok(stampAt >= 0 && editLockAt > stampAt && sharingLockAt > editLockAt);
   assert.match(steps, /コピー元を誤って編集し続けると、コピー先と内容が食い違/);
   assert.match(steps, /上記の編集ロックとは別です/);
@@ -301,7 +305,10 @@ test("move guide: meeting note is an honest manual copy, source kept", () => {
   assert.match(steps, /内容を新しいページへコピー/);
   assert.match(steps, /元の会議メモのタイトル先頭に「【複製済み】」/);
   assert.match(steps, /元の会議メモの編集を止めます/);
-  assert.match(steps, /「ページをロックする」があれば選びます（会議メモで使えるかは未確認です）/);
+  assert.match(
+    steps,
+    /「ページをロックする」があれば選びます（会議メモで使えるかは未確認です）/,
+  );
   assert.match(steps, /上記の編集を止める操作とは別です/);
   assert.match(steps, /元の会議メモは削除しません/);
   assert.match(steps, /Teamsの会議からのリンクが切れる/);
