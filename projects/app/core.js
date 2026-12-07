@@ -14,8 +14,10 @@
 //   message: string | null
 //   reason: machine-readable explanation (also shown in diagnostics)
 //
-// Two entry points: decide() judges the page as opened, and
-// decideShareMoment() judges the moment the user starts sharing.
+// Entry points: decide() judges the page as opened,
+// decideShareMoment() judges the moment the user starts sharing, and
+// buildMoveGuide() turns a chosen destination into the guided (never
+// automated) move procedure shown from the banner.
 // Page-level sharing state is not exposed in the Loop page DOM
 // (workplace-tenant probing, 2026-12-07: the member-count button never
 // rises for page sharing, the "新規作成、未共有" chip exists only on
@@ -179,6 +181,176 @@
     };
   }
 
+  // Guided move flow. Workplace probing (2026-12-07) established the
+  // exact shape of Loop's own copy UI: neither a normal page's nor a
+  // Copilot Page's "…" menu has a copy item, and neither does a
+  // meeting note's. "ワークスペースにコピー" exists only in the page
+  // tree's row menu, immediately beside "ワークスペースに追加" —
+  // which merely references the page, leaving the entity and its
+  // owner on the personal side. The guidance therefore names the
+  // tree row menu and separates コピー from 追加 explicitly; picking
+  // 追加 would look like a move while the loss risk stayed. Meeting
+  // notes are not in the tree and their copy UI location is still
+  // unconfirmed, so their guidance is an honest manual copy instead
+  // of invented menu steps. The extension never operates Loop's UI:
+  // it presents the destination, the steps, and the stamp text, and
+  // the owner clicks. Nothing is recorded here (stateless principle);
+  // the stamp on the source page is the state.
+  var MOVE_TITLE_MARK = "【複製済み】";
+  var MOVE_LINK_PLACEHOLDER = "〈コピー先ページのリンクを貼る〉";
+
+  function cleanGuideString(value, max) {
+    if (typeof value !== "string") return null;
+    var trimmed = value.trim();
+    if (!trimmed || trimmed.length > max) return null;
+    return trimmed;
+  }
+
+  function cleanGuideUrl(value) {
+    var url = cleanGuideString(value, 2048);
+    if (!url || !/^https:\/\/[^\s/]+(?:\/|$)/i.test(url)) return null;
+    return url;
+  }
+
+  function normalizeGuideDestination(destination) {
+    if (!destination || typeof destination !== "object") return null;
+    var name = cleanGuideString(destination.name, 100);
+    if (!name) return null;
+    return {
+      id: cleanGuideString(destination.id, 64),
+      name: name,
+      url: cleanGuideUrl(destination.url),
+      layer:
+        destination.layer === "org" || destination.layer === "personal"
+          ? destination.layer
+          : null,
+    };
+  }
+
+  // Stamp text for the source page. An org stampTemplate wins; its
+  // placeholders are {date}, {title}, {destinationName},
+  // {destinationUrl} (also {url}, matching the examples the settings
+  // tests have carried), {sourceUrl}, and {link}. {link} deliberately
+  // expands to an instruction placeholder, not the destination URL:
+  // the exact copied-page link does not exist until the copy is made,
+  // and stamping the workspace root as if it were the copy would send
+  // readers to the wrong place. Unknown placeholders are left as-is.
+  function buildStampText(input, destination) {
+    var date = cleanGuideString(input.date, 32) || "（日付）";
+    var title = cleanGuideString(input.pageTitle, 300) || "（ページ名）";
+    var destinationName = destination
+      ? destination.name
+      : "移動先の共有ワークスペース";
+    var destinationUrl =
+      destination && destination.url
+        ? destination.url
+        : "〈移動先ワークスペースのURL〉";
+    var sourceUrl =
+      cleanGuideString(input.sourceUrl, 2048) &&
+      /^https?:\/\/[^\s/]+(?:\/|$)/i.test(input.sourceUrl.trim())
+        ? input.sourceUrl.trim()
+        : "〈元ページのリンク〉";
+    var template = cleanGuideString(input.stampTemplate, 500);
+    if (!template) {
+      template = destination
+        ? "このページは {date} に共有ワークスペース「{destinationName}」へ複製されました。以後の編集は複製先で行ってください。複製先: {link}。このページはマスターではありません。"
+        : "このページは {date} に共有ワークスペースへ複製されました。以後の編集は複製先で行ってください。複製先: {link}。このページはマスターではありません。";
+    }
+    var values = {
+      date: date,
+      title: title,
+      destination: destinationName,
+      destinationName: destinationName,
+      destinationUrl: destinationUrl,
+      url: destinationUrl,
+      sourceUrl: sourceUrl,
+      link: MOVE_LINK_PLACEHOLDER,
+    };
+    return template.replace(
+      /\{(date|title|destination|destinationName|destinationUrl|url|sourceUrl|link)\}/g,
+      function (match, key) {
+        return values[key];
+      },
+    );
+  }
+
+  // Build the move guidance for one surface and chosen destination.
+  // destination is null when none is registered; the guide then uses
+  // the generic form and says how to register one. Returns null for
+  // an unknown surface — the panel only opens from a banner, which
+  // itself only fires on a judged surface.
+  function buildMoveGuide(input) {
+    var options = input && typeof input === "object" ? input : {};
+    var surface = options.surface;
+    if (
+      surface !== "loop-page" &&
+      surface !== "copilot-page" &&
+      surface !== "meeting-note"
+    ) {
+      return null;
+    }
+    var destination = normalizeGuideDestination(options.destination);
+    var destinationName = destination
+      ? "「" + destination.name + "」"
+      : "移動先の共有ワークスペース";
+    var stampText = buildStampText(options, destination);
+    var stampStep =
+      "元ページのタイトル先頭に「" +
+      MOVE_TITLE_MARK +
+      "」を付け、冒頭に下の刻印文を貼ります。刻印文のリンク部分は、コピー先ページのリンクに差し替えます。";
+    var lockStep =
+      "元ページの共有権限を、他のメンバーが編集できない状態に変更します。元ページは削除しません。";
+
+    var guide = {
+      surface: surface,
+      isMeetingNote: surface === "meeting-note",
+      destination: destination,
+      destinationRegistered: !!destination,
+      destinationNote: destination
+        ? null
+        : "移動先が未登録です。設定画面の「移動先リスト」で共有ワークスペースを登録すると、ここで選べるようになります。未登録のままでも、下の一般形の手順は使えます。",
+      titleMark: MOVE_TITLE_MARK,
+      stampText: stampText,
+      stampNote:
+        "刻印文は貼る前に編集できます。" +
+        MOVE_LINK_PLACEHOLDER +
+        " の部分は、コピー先ページを開いてそのリンクに差し替えてください。",
+      guidelineUrl: cleanGuideUrl(options.guidelineUrl),
+    };
+
+    if (guide.isMeetingNote) {
+      guide.title = "会議メモを共有ワークスペースへ残す手順";
+      guide.intro =
+        "会議メモはページ一覧（ツリー）に入らず、コピー用UIの場所は未確認です。そのため、現時点では手作業で内容を移す案内です。拡張はLoopの画面を自動操作しません。";
+      guide.caution = null;
+      guide.steps = [
+        destinationName + "に新しいページを作ります。",
+        "この会議メモの内容を新しいページへコピーし、見出し・表・リンクなどが欠けていないか確認します。",
+        "コピー先ページを開き、以後はそちらが正本になることを確認します。",
+        stampStep.replace("元ページ", "元の会議メモ"),
+        "元の会議メモの共有権限を、他のメンバーが編集できない状態に変更します。元の会議メモは削除しません（Teamsの会議からのリンクが切れるため）。",
+      ];
+      return guide;
+    }
+
+    guide.title = "共有ワークスペースへ移す手順";
+    guide.intro =
+      "拡張はLoopの画面を自動操作しません。次の順に操作してください。";
+    guide.caution =
+      "「ワークスペースに追加」ではなく「ワークスペースにコピー」を選んでください。追加はリンク参照で、実体と持ち主は個人側に残るため、紛失リスクは解消しません。";
+    guide.steps = [
+      "左の一覧（ページ一覧）で、このページの行の「…」を開きます。",
+      "「ワークスペースにコピー」を選びます（隣の「ワークスペースに追加」ではありません）。",
+      destination
+        ? "移動先として" + destinationName + "を選びます。"
+        : "移動先の共有ワークスペースを選びます。",
+      "コピー先ページを開き、内容がそろっていて、以後はそちらが正本になることを確認します。",
+      stampStep,
+      lockStep,
+    ];
+    return guide;
+  }
+
   // Inventory (S4): pages observed together in Loop's page tree while
   // the current page is in personal storage. Workplace probing
   // (2026-12-07) proved that the tree exposes each page's title and
@@ -208,17 +380,23 @@
       };
     });
     var rendered = items.length;
-    var total =
+    // Keep the declared total as read, even when it equals (or falls
+    // below) the rendered count: diagnostics report setsize as the
+    // tree's own declaration, and discarding it whenever the whole
+    // tree rendered made a complete read look like a missing signal
+    // (real-machine check, 2026-12-07: 125 rendered, setsize null).
+    var setsize =
       typeof declaredTotal === "number" &&
       isFinite(declaredTotal) &&
-      declaredTotal > rendered
+      declaredTotal > 0
         ? Math.floor(declaredTotal)
-        : rendered;
+        : null;
+    var total = setsize !== null && setsize > rendered ? setsize : rendered;
     return {
       total: total,
       rendered: rendered,
       treeCount: rendered,
-      setsize: total > rendered ? total : null,
+      setsize: setsize,
       partial: rendered < total,
       counts: counts,
       items: items,
@@ -230,6 +408,7 @@
     decide: decide,
     decideShareMoment: decideShareMoment,
     isShareTriggerLabel: isShareTriggerLabel,
+    buildMoveGuide: buildMoveGuide,
     summarizeInventory: summarizeInventory,
     MESSAGES: MESSAGES,
     MESSAGES_EN: MESSAGES_EN,

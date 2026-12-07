@@ -1,5 +1,6 @@
 // ShareGuard-Solo UI: the extension's own DOM only (banner, subtle note,
-// inventory button/panel, diagnostics panel). Nothing here reads or
+// guided-move panel, inventory button/panel, diagnostics panel).
+// Nothing here reads or
 // anchors into the host page's
 // own UI; positions are fixed slots owned by this extension.
 //
@@ -15,6 +16,7 @@
   var BANNER_ID = "shareguard-banner";
   var SUBTLE_ID = "shareguard-subtle";
   var DIAG_ID = "shareguard-diagnostics";
+  var MOVE_ID = "shareguard-move-guide";
   var INVENTORY_ID = "shareguard-inventory";
   var INVENTORY_BUTTON_ID = "shareguard-inventory-button";
 
@@ -30,8 +32,7 @@
   }
 
   // verdict.action === "banner". Returns the banner element.
-  // onMove is a placeholder callback in Step 1 (the move flow itself is a
-  // later step); "後で" dismisses the banner.
+  // onMove opens the guided move panel; "後で" dismisses the banner.
   function showBanner(doc, verdict, onMove) {
     removeById(doc, BANNER_ID);
     var bar = el(doc, "div");
@@ -86,6 +87,275 @@
       "border:1px solid #64748b;box-sizing:border-box;";
     doc.body.appendChild(note);
     return note;
+  }
+
+  function moveDestinationLabel(destination) {
+    var layer =
+      destination.layer === "org"
+        ? "組織設定"
+        : destination.layer === "personal"
+          ? "個人の追加"
+          : null;
+    return layer ? destination.name + "（" + layer + "）" : destination.name;
+  }
+
+  // Guided move panel: destination choice, the procedure for that
+  // destination, and the stamp text with a copy button. The panel is
+  // deliberately non-modal and sits on the right, opposite Loop's
+  // page tree, because the procedure's first step is operating that
+  // tree's row menu while the guidance stays visible. It never
+  // clicks anything in the host page. model carries the merged
+  // destination list, the initial selection, and the first guide;
+  // handlers rebuild the guide on selection change, record the
+  // choice as the last used destination, and open the options page.
+  function showMoveGuide(doc, model, handlers) {
+    if (!model || !model.guide) return null;
+    var callbacks = handlers || {};
+    var destinations = Array.isArray(model.destinations)
+      ? model.destinations
+      : [];
+    removeById(doc, MOVE_ID);
+
+    var panel = el(doc, "div");
+    panel.id = MOVE_ID;
+    panel.setAttribute("role", "dialog");
+    panel.setAttribute("aria-label", model.guide.title);
+    panel.setAttribute("aria-modal", "false");
+    panel.tabIndex = -1;
+    panel.style.cssText =
+      "position:fixed;top:76px;right:16px;z-index:" +
+      Z +
+      ";width:480px;max-width:calc(100vw - 32px);" +
+      "max-height:calc(100vh - 92px);overflow:auto;" +
+      "background:#fff;color:#1f2a37;font:13px/1.6 sans-serif;" +
+      "border:1px solid #d97706;border-radius:10px;" +
+      "box-shadow:0 8px 24px rgba(0,0,0,.18);padding:12px 14px;" +
+      "box-sizing:border-box;";
+    panel.addEventListener("keydown", function (event) {
+      if (event.key === "Escape") removeById(doc, MOVE_ID);
+    });
+
+    var head = el(doc, "div");
+    head.style.cssText =
+      "display:flex;gap:12px;align-items:center;margin-bottom:8px;";
+    var title = el(doc, "strong", model.guide.title);
+    title.style.cssText = "flex:1;font-size:14px;";
+    var closeBtn = el(doc, "button", "閉じる");
+    closeBtn.type = "button";
+    closeBtn.style.cssText =
+      "background:transparent;color:inherit;border:1px solid #d97706;" +
+      "border-radius:6px;padding:4px 10px;cursor:pointer;font:inherit;" +
+      "white-space:nowrap;";
+    closeBtn.addEventListener("click", function () {
+      removeById(doc, MOVE_ID);
+    });
+    head.appendChild(title);
+    head.appendChild(closeBtn);
+    panel.appendChild(head);
+
+    if (destinations.length > 0) {
+      var destinationLabel = el(doc, "label", "移動先");
+      destinationLabel.htmlFor = MOVE_ID + "-destination";
+      destinationLabel.style.cssText =
+        "display:block;font-weight:600;margin-bottom:4px;";
+      panel.appendChild(destinationLabel);
+
+      var select = el(doc, "select");
+      select.id = MOVE_ID + "-destination";
+      select.style.cssText =
+        "width:100%;box-sizing:border-box;padding:6px 8px;font:inherit;" +
+        "color:inherit;background:#fff;border:1px solid #94a3b8;" +
+        "border-radius:6px;";
+      var selectedIndex = 0;
+      destinations.forEach(function (destination, index) {
+        var option = el(doc, "option", moveDestinationLabel(destination));
+        option.value = String(index);
+        select.appendChild(option);
+        if (model.selectedId && destination.id === model.selectedId) {
+          selectedIndex = index;
+        }
+      });
+      select.value = String(selectedIndex);
+      select.addEventListener("change", function () {
+        var destination = destinations[Number(select.value)];
+        if (!destination) return;
+        if (typeof callbacks.buildGuide === "function") {
+          var nextGuide = callbacks.buildGuide(destination);
+          if (nextGuide) {
+            title.textContent = nextGuide.title;
+            panel.setAttribute("aria-label", nextGuide.title);
+            renderGuide(nextGuide);
+          }
+        }
+        if (typeof callbacks.onDestinationChange === "function") {
+          callbacks.onDestinationChange(destination);
+        }
+      });
+      panel.appendChild(select);
+    } else {
+      var emptyNote = el(doc, "div", model.guide.destinationNote);
+      emptyNote.style.cssText =
+        "background:#fdf3e7;border:1px solid #f59e0b;border-radius:8px;" +
+        "padding:8px 10px;margin-bottom:8px;";
+      panel.appendChild(emptyNote);
+      if (model.canOpenOptions) {
+        var optionsBtn = el(doc, "button", "設定画面を開く");
+        optionsBtn.type = "button";
+        optionsBtn.style.cssText =
+          "background:#d97706;color:#fff;border:0;border-radius:6px;" +
+          "padding:6px 12px;cursor:pointer;font:inherit;" +
+          "margin-bottom:8px;";
+        optionsBtn.addEventListener("click", function () {
+          if (typeof callbacks.onOpenOptions === "function") {
+            callbacks.onOpenOptions();
+          }
+        });
+        panel.appendChild(optionsBtn);
+      }
+    }
+
+    var body = el(doc, "div");
+    panel.appendChild(body);
+
+    function renderGuide(guide) {
+      body.textContent = "";
+
+      if (guide.destination && guide.destination.url) {
+        var destinationLinkRow = el(doc, "div");
+        destinationLinkRow.style.cssText = "margin:8px 0 4px;";
+        var destinationLink = el(doc, "a", "移動先を開く");
+        destinationLink.href = guide.destination.url;
+        destinationLink.target = "_blank";
+        destinationLink.rel = "noopener noreferrer";
+        destinationLink.style.cssText = "color:#92400e;";
+        destinationLinkRow.appendChild(destinationLink);
+        body.appendChild(destinationLinkRow);
+      }
+
+      var intro = el(doc, "div", guide.intro);
+      intro.style.cssText = "margin:8px 0;";
+      body.appendChild(intro);
+
+      if (guide.caution) {
+        var caution = el(doc, "div", guide.caution);
+        caution.style.cssText =
+          "background:#fff7ed;border-left:4px solid #d97706;" +
+          "padding:8px 10px;margin:8px 0;";
+        body.appendChild(caution);
+      }
+
+      var stepsTitle = el(doc, "strong", "手順");
+      stepsTitle.style.cssText = "display:block;margin-top:10px;";
+      body.appendChild(stepsTitle);
+
+      var steps = el(doc, "ol");
+      steps.style.cssText = "margin:4px 0 8px;padding-left:22px;";
+      guide.steps.forEach(function (step) {
+        var item = el(doc, "li", step);
+        item.style.cssText = "margin:4px 0;";
+        steps.appendChild(item);
+      });
+      body.appendChild(steps);
+
+      var stampTitle = el(doc, "strong", "元ページの刻印");
+      stampTitle.style.cssText = "display:block;margin-top:10px;";
+      body.appendChild(stampTitle);
+
+      var titleMark = el(doc, "div", "タイトル先頭の印: " + guide.titleMark);
+      titleMark.style.cssText = "margin:4px 0;";
+      body.appendChild(titleMark);
+
+      var stampLabel = el(doc, "label", "冒頭に貼る刻印文");
+      stampLabel.htmlFor = MOVE_ID + "-stamp";
+      stampLabel.style.cssText = "display:block;margin-bottom:4px;";
+      body.appendChild(stampLabel);
+
+      var stamp = el(doc, "textarea");
+      stamp.id = MOVE_ID + "-stamp";
+      stamp.value = guide.stampText;
+      stamp.rows = 5;
+      stamp.style.cssText =
+        "width:100%;box-sizing:border-box;padding:8px;font:inherit;" +
+        "color:inherit;background:#fff;border:1px solid #94a3b8;" +
+        "border-radius:6px;resize:vertical;";
+      body.appendChild(stamp);
+
+      var copyRow = el(doc, "div");
+      copyRow.style.cssText =
+        "display:flex;gap:10px;align-items:center;margin-top:6px;";
+      var copyBtn = el(doc, "button", "刻印文をコピー");
+      copyBtn.type = "button";
+      copyBtn.style.cssText =
+        "background:#d97706;color:#fff;border:0;border-radius:6px;" +
+        "padding:6px 12px;cursor:pointer;font:inherit;white-space:nowrap;";
+      var copyStatus = el(doc, "span");
+      copyStatus.setAttribute("aria-live", "polite");
+      copyStatus.style.cssText = "color:#475569;";
+      copyBtn.addEventListener("click", function () {
+        copyStampText(doc, stamp, function (ok) {
+          copyStatus.textContent = ok
+            ? "コピーしました。"
+            : "コピーできませんでした。刻印文を選択してコピーしてください。";
+        });
+      });
+      copyRow.appendChild(copyBtn);
+      copyRow.appendChild(copyStatus);
+      body.appendChild(copyRow);
+
+      var stampNote = el(doc, "div", guide.stampNote);
+      stampNote.style.cssText = "margin-top:6px;color:#64748b;font-size:12px;";
+      body.appendChild(stampNote);
+
+      if (guide.guidelineUrl) {
+        var guidelineRow = el(doc, "div");
+        guidelineRow.style.cssText = "margin-top:10px;";
+        var guidelineLink = el(doc, "a", "ガイドラインを開く");
+        guidelineLink.href = guide.guidelineUrl;
+        guidelineLink.target = "_blank";
+        guidelineLink.rel = "noopener noreferrer";
+        guidelineLink.style.cssText = "color:#92400e;";
+        guidelineRow.appendChild(guidelineLink);
+        body.appendChild(guidelineRow);
+      }
+    }
+
+    renderGuide(model.guide);
+    doc.body.appendChild(panel);
+    if (typeof panel.focus === "function") {
+      try {
+        panel.focus({ preventScroll: true });
+      } catch (e) {
+        panel.focus();
+      }
+    }
+    return panel;
+  }
+
+  function copyStampText(doc, textarea, done) {
+    function fallback() {
+      var ok = false;
+      try {
+        textarea.focus();
+        textarea.select();
+        ok = typeof doc.execCommand === "function" && doc.execCommand("copy");
+      } catch (e) {
+        ok = false;
+      }
+      done(!!ok);
+    }
+    var clipboard = global.navigator && global.navigator.clipboard;
+    if (clipboard && typeof clipboard.writeText === "function") {
+      clipboard.writeText(textarea.value).then(
+        function () {
+          done(true);
+        },
+        function () {
+          fallback();
+        },
+      );
+      return;
+    }
+    fallback();
   }
 
   // Inventory button (S4): a quiet entry point in the bottom-left dock.
@@ -276,6 +546,7 @@
   global.ShareGuardUI = {
     showBanner: showBanner,
     showSubtle: showSubtle,
+    showMoveGuide: showMoveGuide,
     showInventory: showInventory,
     showInventoryButton: showInventoryButton,
     showDiagnostics: showDiagnostics,
@@ -284,6 +555,7 @@
       banner: BANNER_ID,
       subtle: SUBTLE_ID,
       diagnostics: DIAG_ID,
+      moveGuide: MOVE_ID,
       inventory: INVENTORY_ID,
       inventoryButton: INVENTORY_BUTTON_ID,
     },

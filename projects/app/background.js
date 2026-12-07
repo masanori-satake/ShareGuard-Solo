@@ -156,6 +156,13 @@ chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
     refetchNow().then(sendResponse);
     return true;
   }
+  if (message && message.type === "shareguard-open-options") {
+    // The move panel's no-destination form asks for the options page;
+    // content scripts cannot open it themselves.
+    chrome.runtime.openOptionsPage();
+    sendResponse({ status: "ok" });
+    return false;
+  }
   return false;
 });
 
