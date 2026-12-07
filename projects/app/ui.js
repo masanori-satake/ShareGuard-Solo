@@ -69,7 +69,7 @@
 
     // The panel is guidance, not the operation itself, and Loop has
     // no move operation to name: the button says what it opens.
-    var moveBtn = el(doc, "button", "コピーの手順を見る");
+    var moveBtn = el(doc, "button", "コピーの手順");
     moveBtn.type = "button";
     moveBtn.style.cssText =
       "background:#d97706;color:#fff;border:0;border-radius:6px;" +

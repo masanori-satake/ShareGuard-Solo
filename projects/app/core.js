@@ -55,9 +55,9 @@
     // "ワークスペースにコピー", and "移してから" would promise an
     // operation that does not exist (user feedback, 2026-12-07).
     meetingNotePersonal:
-      "この会議メモは個人の場所にあります。持ち主が替わると、共有している人全員がアクセスできなくなるおそれがあります（紛失リスク）。\n共有ワークスペースにコピーしてから共有すると、チームの資産として残ります。",
+      "この会議メモは個人の場所にあります。持ち主のアカウントが削除されると、共有している人全員がアクセスできなくなるおそれがあります（紛失リスク）。\n共有ワークスペースにコピーしてから共有すると、チームの資産として残ります。",
     shareMoment:
-      "このページは個人の場所にあります。このまま共有しても、持ち主が替わると共有先全員がアクセスできなくなるおそれがあります（紛失リスク）。\n共有ワークスペースにコピーしてから共有すると、チームの資産として残ります。",
+      "このページは個人の場所にあります。このまま共有をすると、持ち主のアカウントが削除されると共有先の全員がアクセスできなくなるおそれがあります（紛失リスク）。\n共有ワークスペースにコピーしてから共有すると、チームの資産として残ります。",
     inventoryNote:
       "各ページが共有中かどうかは画面からは判定できないため、気になるページは個別に確認してください。会議メモはこの一覧に含まれません。",
   };
@@ -79,9 +79,9 @@
       );
     },
     meetingNotePersonal:
-      "These meeting notes live in a personal space. If the owner changes, everyone they are shared with may lose access (risk of loss).\nCopying them into a shared workspace before sharing keeps them as a team asset.",
+      "These meeting notes live in a personal space. If the owner's account is deleted, everyone they are shared with may lose access (risk of loss).\nCopying them into a shared workspace before sharing keeps them as a team asset.",
     shareMoment:
-      "This page lives in a personal space. Even if you share it as-is, everyone you share it with may lose access when the owner changes (risk of loss).\nCopying it into a shared workspace before sharing keeps it as a team asset.",
+      "This page lives in a personal space. If you share it as-is, everyone you share it with may lose access when the owner's account is deleted (risk of loss).\nCopying it into a shared workspace before sharing keeps it as a team asset.",
     inventoryNote:
       "Whether each page is shared cannot be determined from the screen, so check the pages that matter individually. Meeting notes are not included in this list.",
   };
@@ -304,8 +304,16 @@
       "元ページのタイトル先頭に「" +
       MOVE_TITLE_MARK +
       "」を付け、冒頭に下の刻印文を入れます。刻印文はパネルの「ページの先頭に挿入」で入れられます（入らない場合はコピーして貼ってください）。刻印文のリンク部分は、コピー先ページのリンクに差し替えます。";
+    // Two different locks, kept apart in the wording: the page lock
+    // stops editing (so the source is not edited on by mistake after
+    // copying, diverging from the copy), while the sharing
+    // permission change narrows who can reach the source at all.
+    // The edit lock comes immediately after stamping, before anyone
+    // can wander back into the source and keep editing it.
+    var editLockStep =
+      "元ページの「…」メニューから「ページをロックする」を選び、すぐに編集を止めます。コピー元を誤って編集し続けると、コピー先と内容が食い違ってしまいます。";
     var lockStep =
-      "元ページの共有権限を、他のメンバーが編集できない状態に変更します。元ページは削除しません。";
+      "あわせて元ページの共有権限を、他のメンバーが編集できない状態に変更します。こちらは共有の範囲の話で、上記の編集ロックとは別です。元ページは削除しません。";
 
     var guide = {
       surface: surface,
@@ -334,7 +342,8 @@
         "この会議メモの内容を新しいページへコピーし、見出し・表・リンクなどが欠けていないか確認します。",
         "コピー先ページを開き、以後はそちらが正本になることを確認します。",
         stampStep.replace("元ページ", "元の会議メモ"),
-        "元の会議メモの共有権限を、他のメンバーが編集できない状態に変更します。元の会議メモは削除しません（Teamsの会議からのリンクが切れるため）。",
+        "元の会議メモの編集を止めます。「…」メニューに「ページをロックする」があれば選びます（会議メモで使えるかは未確認です）。コピー元を誤って編集し続けると、コピー先と内容が食い違ってしまいます。",
+        "あわせて元の会議メモの共有権限を、他のメンバーが編集できない状態に変更します。こちらは共有の範囲の話で、上記の編集を止める操作とは別です。元の会議メモは削除しません（Teamsの会議からのリンクが切れるため）。",
       ];
       return guide;
     }
@@ -352,6 +361,7 @@
         : "移動先の共有ワークスペースを選びます。",
       "コピー先ページを開き、内容がそろっていて、以後はそちらが正本になることを確認します。",
       stampStep,
+      editLockStep,
       lockStep,
     ];
     return guide;

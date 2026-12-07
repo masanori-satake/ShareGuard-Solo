@@ -22,7 +22,7 @@
 // not expose sharing state and does not contain meeting notes; the
 // panel copy says both bounds plainly.
 //
-// Guided copy flow: the banner's "コピーの手順を見る" button opens a
+// Guided copy flow: the banner's "コピーの手順" button opens a
 // panel with the merged destination list (org layer minus hidden,
 // plus personal additions; last used preselected), the procedure
 // for the chosen destination, and the stamp text. The extension

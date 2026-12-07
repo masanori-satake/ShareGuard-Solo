@@ -135,7 +135,10 @@ test("meeting note with unknown owner -> banner, owner-neutral copy", () => {
   // operation, so the banner must not promise one.
   const lines = v.message.split("\n");
   assert.equal(lines.length, 2);
-  assert.match(lines[0], /紛失リスク/);
+  assert.equal(
+    lines[0],
+    "この会議メモは個人の場所にあります。持ち主のアカウントが削除されると、共有している人全員がアクセスできなくなるおそれがあります（紛失リスク）。",
+  );
   assert.equal(
     lines[1],
     "共有ワークスペースにコピーしてから共有すると、チームの資産として残ります。",
@@ -158,6 +161,7 @@ test("isShareTriggerLabel matches the share button/dialog labels exactly", () =>
   assert.equal(isShareTriggerLabel("共有場所"), false);
   assert.equal(isShareTriggerLabel("共有ワークスペースへ移動"), false);
   assert.equal(isShareTriggerLabel("コピーの手順を見る"), false);
+  assert.equal(isShareTriggerLabel("コピーの手順"), false);
   assert.equal(isShareTriggerLabel("SharePoint"), false);
   assert.equal(isShareTriggerLabel(""), false);
   assert.equal(isShareTriggerLabel(null), false);
@@ -169,13 +173,16 @@ test("share moment on a personal page -> banner", () => {
   assert.equal(v.action, "banner");
   assert.equal(v.kind, "share-moment");
   assert.equal(v.reason, "share-moment-personal");
-  assert.match(v.message, /このまま共有しても/);
+  assert.match(v.message, /このまま共有をすると/);
   assert.match(v.message, /紛失リスク/);
   // Risk fact on line 1, remedy on its own line 2, worded as
   // copying — "移してから" implied a move operation Loop lacks.
   const lines = v.message.split("\n");
   assert.equal(lines.length, 2);
-  assert.match(lines[0], /紛失リスク/);
+  assert.equal(
+    lines[0],
+    "このページは個人の場所にあります。このまま共有をすると、持ち主のアカウントが削除されると共有先の全員がアクセスできなくなるおそれがあります（紛失リスク）。",
+  );
   assert.equal(
     lines[1],
     "共有ワークスペースにコピーしてから共有すると、チームの資産として残ります。",
@@ -249,6 +256,14 @@ test("move guide: page steps use the tree row copy item, never add", () => {
   assert.match(steps, /移動先として「プロジェクト共有ワークスペース」/);
   assert.match(steps, /タイトル先頭に「【複製済み】」/);
   assert.match(steps, /元ページは削除しません/);
+  // Edit lock right after stamping, named apart from the sharing
+  // permission change: copy -> confirm master -> stamp -> lock.
+  const stampAt = steps.indexOf("刻印文を入れます");
+  const editLockAt = steps.indexOf("「ページをロックする」を選び、すぐに編集を止めます");
+  const sharingLockAt = steps.indexOf("共有権限を、他のメンバーが編集できない状態");
+  assert.ok(stampAt >= 0 && editLockAt > stampAt && sharingLockAt > editLockAt);
+  assert.match(steps, /コピー元を誤って編集し続けると、コピー先と内容が食い違/);
+  assert.match(steps, /上記の編集ロックとは別です/);
   assert.match(g.caution, /「ワークスペースに追加」ではなく/);
   assert.match(g.caution, /実体と持ち主は個人側に残る/);
   assert.match(g.caution, /紛失リスクは解消しません/);
@@ -285,6 +300,9 @@ test("move guide: meeting note is an honest manual copy, source kept", () => {
   assert.match(steps, /「プロジェクト共有ワークスペース」に新しいページ/);
   assert.match(steps, /内容を新しいページへコピー/);
   assert.match(steps, /元の会議メモのタイトル先頭に「【複製済み】」/);
+  assert.match(steps, /元の会議メモの編集を止めます/);
+  assert.match(steps, /「ページをロックする」があれば選びます（会議メモで使えるかは未確認です）/);
+  assert.match(steps, /上記の編集を止める操作とは別です/);
   assert.match(steps, /元の会議メモは削除しません/);
   assert.match(steps, /Teamsの会議からのリンクが切れる/);
   assert.doesNotMatch(steps, /ワークスペースにコピー/);
