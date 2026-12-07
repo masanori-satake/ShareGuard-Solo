@@ -175,9 +175,9 @@
   }
 
   // Meeting-notes payload shape (work tenant, 2026-12-07): an "m" key
-  // (meeting metadata) and "p.u" on the personal-OneDrive host
-  // "<tenant>-my.sharepoint.com". Both must hold; either alone is not
-  // enough to claim the surface.
+  // (meeting metadata), no "w" key, and "p.u" on the personal-OneDrive
+  // host "<tenant>-my.sharepoint.com". All three must hold; any subset
+  // is not enough to claim the surface.
   function meetingNotesShape(data) {
     var hasMeetingKey = !!(data && data.m && typeof data.m === "object");
     var pageHost =
@@ -186,7 +186,7 @@
     return {
       hasMeetingKey: hasMeetingKey,
       personalHost: personalHost,
-      isMeetingNotes: hasMeetingKey && personalHost,
+      isMeetingNotes: hasMeetingKey && personalHost && !data.w,
     };
   }
 

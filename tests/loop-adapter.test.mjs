@@ -434,6 +434,21 @@ test("personal host without the meeting key -> not meeting notes", () => {
   assert.equal(raw.personalHost, true);
 });
 
+test("meeting shape with a workspace key -> not meeting notes", () => {
+  const payload = {
+    w: { u: "https://tenant.sharepoint.com/ws-dummy", r: false },
+    p: {
+      u: "https://tenant-my.sharepoint.com/personal/owner-dummy/file-dummy",
+      r: true,
+    },
+    m: { i: "meeting-dummy" },
+  };
+  const { signals } = loop.readSignals(
+    stubDoc({ url: pageUrl(payload), buttons: [btn("共有")] }),
+  );
+  assert.equal(signals.surface, "loop-page");
+});
+
 test("My workspace page on a work tenant -> personal, shared unknown", () => {
   const { signals, raw } = loop.readSignals(
     stubDoc({

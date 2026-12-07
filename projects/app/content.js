@@ -230,22 +230,24 @@
   }
 
   function onShareMoment(trigger) {
-    var triggerChanged = lastShareTrigger !== trigger;
     lastShareTrigger = trigger;
-    if (!shareMomentShown) {
-      var core = window.ShareGuardCore;
-      var verdict =
-        core && typeof core.decideShareMoment === "function"
-          ? core.decideShareMoment(currentSignals)
-          : null;
-      if (verdict && verdict.action === "banner" && window.ShareGuardUI) {
-        shareMomentShown = true;
-        shareMomentActive = true;
-        window.ShareGuardUI.showBanner(document, verdict, onMovePlaceholder);
-      }
+    // Re-read the page's signals before judging: the snapshot from the
+    // last evaluation can be stale (toolbar settled since, or an SPA
+    // transition the URL watcher has not caught yet). evaluate() reads
+    // synchronously and refreshes the diagnostics panel with the
+    // trigger; its render preserves the banner shown below.
+    evaluate();
+    if (shareMomentShown) return;
+    var core = window.ShareGuardCore;
+    var verdict =
+      core && typeof core.decideShareMoment === "function"
+        ? core.decideShareMoment(currentSignals)
+        : null;
+    if (verdict && verdict.action === "banner" && window.ShareGuardUI) {
+      shareMomentShown = true;
+      shareMomentActive = true;
+      window.ShareGuardUI.showBanner(document, verdict, onMovePlaceholder);
     }
-    // Refresh the diagnostics panel so one screenshot shows the trigger.
-    if (triggerChanged) evaluate();
   }
 
   function onDocumentClick(event) {
