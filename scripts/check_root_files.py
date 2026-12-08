@@ -24,6 +24,7 @@ ALLOWED_ROOT_ITEMS = {
     "fixtures",
     "node_modules",
     "releases",
+    "store-listing",
 }
 
 def check_root_directory():

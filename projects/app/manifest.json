@@ -43,5 +43,5 @@
   "optional_host_permissions": ["https://*/*"],
   "options_page": "options.html",
   "permissions": ["alarms", "storage"],
-  "version": "0.8.6"
+  "version": "0.8.7"
 }

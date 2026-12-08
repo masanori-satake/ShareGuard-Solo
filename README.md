@@ -1,12 +1,14 @@
 # ShareGuard-Solo
 
-[![version](https://img.shields.io/badge/version-0.8.6-blue)](projects/app/manifest.json)
+[![version](https://img.shields.io/badge/version-0.8.7-blue)](projects/app/manifest.json)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![Privacy: 100% Local](https://img.shields.io/badge/Privacy-100%25%20Local-brightgreen)](#privacy)
 
 <p align="center">
   <strong>Language / 言語:</strong> <a href="#english">English</a> | <a href="#japanese">日本語</a>
 </p>
+
+ストア掲載文の正本: [Chrome](store-listing/chrome.md) / [Edge](store-listing/edge.md)
 
 ---
 
