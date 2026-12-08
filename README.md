@@ -1,6 +1,6 @@
 # ShareGuard-Solo
 
-[![version](https://img.shields.io/badge/version-0.8.4-blue)](projects/app/manifest.json)
+[![version](https://img.shields.io/badge/version-0.8.5-blue)](projects/app/manifest.json)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![Privacy: 100% Local](https://img.shields.io/badge/Privacy-100%25%20Local-brightgreen)](#privacy)
 

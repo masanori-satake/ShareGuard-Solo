@@ -18,6 +18,7 @@
   "use strict";
 
   var S = window.ShareGuardSettings;
+  var t = window.ShareGuardI18n.t;
   var SETTINGS_KEY = "shareguard.settings.v1";
   var ORG_KEY = "shareguard.org.v1";
   var TOKEN_KEY = "shareguard.token.v1";
@@ -86,7 +87,7 @@
       row.className = "draft-row";
       var name = document.createElement("input");
       name.type = "text";
-      name.placeholder = "名前（例: プロジェクトA 共有ワークスペース）";
+      name.placeholder = t("optDraftNamePlaceholder");
       name.value = d.name;
       name.addEventListener("input", function () {
         state.draft.destinations[index].name = name.value;
@@ -94,7 +95,7 @@
       });
       var url = document.createElement("input");
       url.type = "url";
-      url.placeholder = "URL（https）";
+      url.placeholder = t("optDestUrlLabel");
       url.value = d.url;
       url.addEventListener("input", function () {
         state.draft.destinations[index].url = url.value;
@@ -102,7 +103,7 @@
       });
       var del = document.createElement("button");
       del.type = "button";
-      del.textContent = "削除";
+      del.textContent = t("optDeleteButton");
       del.addEventListener("click", function () {
         state.draft.destinations.splice(index, 1);
         // Re-render synchronously: the rows hold their index in a
@@ -143,13 +144,12 @@
         });
       var hint =
         rows.length > 0
-          ? "（下書きの " + rows.join("、") + " 行目を確認してください）"
+          ? t("optDraftRowsHint", [rows.join(t("optListSeparator"))])
           : "";
-      $("draft-result").textContent =
-        "使えない項目があるため、まだ出力できません: " +
-        converted.dropped.join(", ") +
-        "（移動先は名前と https の URL が必要です）" +
-        hint;
+      $("draft-result").textContent = t("optDraftInvalid", [
+        converted.dropped.join(", "),
+        hint,
+      ]);
       return null;
     }
     $("draft-result").textContent = "";
@@ -171,46 +171,45 @@
   }
 
   function formatTime(ms) {
-    if (!ms) return "なし";
-    return new Date(ms).toLocaleString("ja-JP");
+    if (!ms) return t("optNone");
+    return new Date(ms).toLocaleString(window.ShareGuardI18n.uiLanguage());
   }
 
   function renderOrgStatus() {
     var el = $("org-status");
     var org = state.orgState;
     if (!org) {
-      el.textContent =
-        "組織設定は未適用です。ファイルの読み込みか URL の登録をすると適用されます。";
+      el.textContent = t("optOrgNotApplied");
       return;
     }
     var lines = [];
     if (org.source && org.source.type === "url") {
-      lines.push("取得元: URL " + org.source.url);
+      lines.push(t("optOrgSourceUrl", [org.source.url]));
     } else if (org.source && org.source.type === "file") {
-      lines.push("取得元: ファイル " + (org.source.name || "(名前なし)"));
+      lines.push(
+        t("optOrgSourceFile", [
+          org.source.name || t("optOrgSourceFileUnnamed"),
+        ]),
+      );
     } else {
-      lines.push("取得元: 不明");
+      lines.push(t("optOrgSourceUnknown"));
     }
-    lines.push("最終取得: " + formatTime(org.fetchedAt));
+    lines.push(t("optOrgFetchedAt", [formatTime(org.fetchedAt)]));
     if (org.settings) {
       var count =
         org.settings.destinations && org.settings.destinations.length
           ? org.settings.destinations.length
           : 0;
-      lines.push("適用中の内容: 移動先 " + count + " 件");
+      lines.push(t("optOrgAppliedDest", [String(count)]));
     } else {
-      lines.push(
-        "適用中の内容: まだありません（初回の取得が成功していません）",
-      );
+      lines.push(t("optOrgAppliedNone"));
     }
     if (org.lastError) {
       lines.push(
-        (org.settings
-          ? "直近の再取得で失敗しました（前回の設定を保持しています）: "
-          : "直近の取得で失敗しました: ") +
-          org.lastError +
-          " / 試行 " +
+        t(org.settings ? "optOrgRefetchFailedKept" : "optOrgFetchFailed", [
+          org.lastError,
           formatTime(org.lastAttemptAt),
+        ]),
       );
     }
     el.textContent = lines.join("\n");
@@ -226,15 +225,15 @@
         ? state.orgState.source.url
         : null;
     if (!rec || !rec.token) {
-      el.textContent = "未設定";
+      el.textContent = t("optTokenUnset");
       return;
     }
     if (urlSource && rec.forUrl === urlSource) {
-      el.textContent = "設定済み（登録中の URL 用）";
+      el.textContent = t("optTokenSetForUrl");
     } else if (urlSource) {
-      el.textContent = "設定済み（別の URL 用。現在の URL には使われません）";
+      el.textContent = t("optTokenSetForOtherUrl");
     } else {
-      el.textContent = "設定済み";
+      el.textContent = t("optTokenSet");
     }
     if (rec.mode) $("token-mode").value = rec.mode;
     if (rec.template) $("token-template").value = rec.template;
@@ -251,7 +250,7 @@
         : [];
     if (orgDests.length === 0) {
       var empty = document.createElement("li");
-      empty.textContent = "（組織設定の移動先はありません）";
+      empty.textContent = t("optOrgDestEmpty");
       orgList.appendChild(empty);
     }
     orgDests.forEach(function (d) {
@@ -273,7 +272,7 @@
       name.textContent = d.name;
       label.appendChild(box);
       label.appendChild(name);
-      label.appendChild(document.createTextNode("（非表示）"));
+      label.appendChild(document.createTextNode(t("optDestHideLabel")));
       var url = document.createElement("span");
       url.className = "url";
       url.textContent = d.url;
@@ -286,7 +285,7 @@
     personalList.textContent = "";
     if (state.personal.destinations.length === 0) {
       var pEmpty = document.createElement("li");
-      pEmpty.textContent = "（個人の追加はありません）";
+      pEmpty.textContent = t("optPersonalDestEmpty");
       personalList.appendChild(pEmpty);
     }
     state.personal.destinations.forEach(function (d) {
@@ -300,7 +299,7 @@
       spacer.className = "spacer";
       var del = document.createElement("button");
       del.type = "button";
-      del.textContent = "削除";
+      del.textContent = t("optDeleteButton");
       del.addEventListener("click", function () {
         state.personal = S.removePersonalDestination(state.personal, d.id);
         persistPersonal().then(renderAll);
@@ -354,6 +353,7 @@
   }
 
   function init() {
+    window.ShareGuardI18n.apply(document);
     $("diagnostics").addEventListener("change", function () {
       state.personalRecord.diagnostics = $("diagnostics").checked;
       persistPersonal();
@@ -374,13 +374,12 @@
           try {
             data = JSON.parse(text);
           } catch (e) {
-            $("import-result").textContent = "JSON として読めませんでした。";
+            $("import-result").textContent = t("optImportInvalidJson");
             return;
           }
           var validated = S.validateOrgSettings(data);
           if (!validated.settings) {
-            $("import-result").textContent =
-              "設定ファイルの形式が正しくありません。";
+            $("import-result").textContent = t("optImportInvalidFormat");
             return;
           }
           state.orgState = S.applyFetchSuccess(
@@ -390,21 +389,19 @@
             Date.now(),
           );
           return persistOrg().then(function () {
-            var note = "適用しました。";
+            var note = t("optImportApplied");
             if (validated.dropped.length > 0) {
-              note +=
-                " 使えない項目 " +
-                validated.dropped.length +
-                " 件を除きました（" +
-                validated.dropped.join(", ") +
-                "）。";
+              note += t("optImportAppliedDropped", [
+                String(validated.dropped.length),
+                validated.dropped.join(", "),
+              ]);
             }
             $("import-result").textContent = note;
             renderAll();
           });
         })
         .catch(function () {
-          $("import-result").textContent = "ファイルを読めませんでした。";
+          $("import-result").textContent = t("optImportReadFailed");
         });
     });
 
@@ -432,7 +429,7 @@
     $("url-save").addEventListener("click", function () {
       var url = $("url-input").value.trim();
       if (!S.isHttpsUrl(url)) {
-        $("url-result").textContent = "https の URL を入力してください。";
+        $("url-result").textContent = t("optUrlHttpsRequired");
         return;
       }
       var origin = new URL(url).origin;
@@ -440,8 +437,7 @@
         { origins: [origin + "/*"] },
         function (granted) {
           if (!granted) {
-            $("url-result").textContent =
-              "アクセス許可が得られなかったため、登録できませんでした。";
+            $("url-result").textContent = t("optUrlPermissionDenied");
             return;
           }
           var previous = state.orgState;
@@ -459,9 +455,8 @@
             .then(function (res) {
               $("url-result").textContent =
                 res.status === "ok"
-                  ? "取得して適用しました。"
-                  : "登録しましたが取得に失敗しました: " +
-                    (res.error || res.status);
+                  ? t("optUrlFetchedApplied")
+                  : t("optUrlRegisteredFetchFailed", [res.error || res.status]);
               return load();
             });
         },
@@ -472,10 +467,10 @@
       askWorkerRefetch().then(function (res) {
         $("url-result").textContent =
           res.status === "ok"
-            ? "再取得して適用しました。"
+            ? t("optUrlRefetchedApplied")
             : res.status === "no-url-source"
-              ? "URL が登録されていません。"
-              : "再取得に失敗しました: " + (res.error || res.status);
+              ? t("optUrlNotRegistered")
+              : t("optUrlRefetchFailed", [res.error || res.status]);
         return load();
       });
     });
@@ -488,7 +483,7 @@
           ? state.orgState.source.url
           : null;
       if (!urlSource) {
-        $("token-result").textContent = "先に URL を登録してください。";
+        $("token-result").textContent = t("optTokenRegisterUrlFirst");
         return;
       }
       var entered = $("token-value").value;
@@ -498,15 +493,16 @@
           : "";
       var token = entered || existing;
       if (!token) {
-        $("token-result").textContent = "トークンを入力してください。";
+        $("token-result").textContent = t("optTokenEnterRequired");
         return;
       }
       var mode = $("token-mode").value;
       var template = $("token-template").value.trim();
       var check = S.buildAuthHeader({ mode: mode, template: template }, token);
       if (!check.header) {
-        $("token-result").textContent =
-          "ヘッダーを組み立てられません: " + (check.error || "unknown");
+        $("token-result").textContent = t("optTokenHeaderFailed", [
+          check.error || "unknown",
+        ]);
         return;
       }
       state.tokenRecord = {
@@ -520,7 +516,7 @@
       storageSet(update)
         .then(function () {
           $("token-value").value = "";
-          $("token-result").textContent = "保存しました。";
+          $("token-result").textContent = t("optTokenSaved");
           renderTokenStatus();
           return askWorkerRefetch();
         })
@@ -533,7 +529,7 @@
       chrome.storage.local.remove(TOKEN_KEY, function () {
         state.tokenRecord = null;
         $("token-value").value = "";
-        $("token-result").textContent = "削除しました。";
+        $("token-result").textContent = t("optTokenDeleted");
         renderTokenStatus();
       });
     });
@@ -545,8 +541,7 @@
         url: $("add-url").value.trim(),
       });
       if (result.error) {
-        $("add-error").textContent =
-          "追加できませんでした。名前と https の URL を確認してください。";
+        $("add-error").textContent = t("optDestAddFailed");
         return;
       }
       $("add-error").textContent = "";
@@ -600,8 +595,7 @@
       var settings = convertDraft();
       if (!settings) return;
       downloadJson(S.buildExportJson(settings));
-      $("draft-result").textContent =
-        "shareguard-settings.json をダウンロードしました。";
+      $("draft-result").textContent = t("optDraftDownloaded");
     });
 
     $("draft-apply").addEventListener("click", function () {
@@ -610,12 +604,11 @@
       state.orgState = S.applyFetchSuccess(
         state.orgState,
         settings,
-        { type: "file", name: "shareguard-settings.json（作成モード）" },
+        { type: "file", name: t("optDraftAppliedFileName") },
         Date.now(),
       );
       persistOrg().then(function () {
-        $("draft-result").textContent =
-          "この端末の組織設定として取り込みました。上の状態欄で確認できます。";
+        $("draft-result").textContent = t("optDraftApplied");
         renderAll();
       });
     });
@@ -624,7 +617,7 @@
       state.draft = S.normalizeDraft(null);
       persistDraft().then(function () {
         renderDraft();
-        $("draft-result").textContent = "下書きを消しました。";
+        $("draft-result").textContent = t("optDraftCleared");
       });
     });
 
@@ -638,32 +631,29 @@
           try {
             data = JSON.parse(text);
           } catch (e) {
-            $("draft-result").textContent = "JSON として読めませんでした。";
+            $("draft-result").textContent = t("optImportInvalidJson");
             return;
           }
           var validated = S.validateOrgSettings(data);
           if (!validated.settings) {
-            $("draft-result").textContent =
-              "設定ファイルの形式が正しくありません。";
+            $("draft-result").textContent = t("optImportInvalidFormat");
             return;
           }
           state.draft = S.draftFromOrgSettings(validated.settings);
           return persistDraft().then(function () {
             renderDraft();
-            var note = "読み込みました。id は元のファイルのまま維持されます。";
+            var note = t("optDraftImported");
             if (validated.dropped.length > 0) {
-              note +=
-                " 使えない項目 " +
-                validated.dropped.length +
-                " 件は読み込まれませんでした（" +
-                validated.dropped.join(", ") +
-                "）。";
+              note += t("optDraftImportedDropped", [
+                String(validated.dropped.length),
+                validated.dropped.join(", "),
+              ]);
             }
             $("draft-result").textContent = note;
           });
         })
         .catch(function () {
-          $("draft-result").textContent = "ファイルを読めませんでした。";
+          $("draft-result").textContent = t("optImportReadFailed");
         });
     });
 
