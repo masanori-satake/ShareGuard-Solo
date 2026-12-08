@@ -3,6 +3,16 @@
 All notable changes to ShareGuard-Solo are documented here.
 このプロジェクトの notable な変更はここに記録します。
 
+## [0.8.2] - 2026-12-08
+
+### English
+
+- The options page now reserves the scrollbar gutter (`scrollbar-gutter: stable`), matching the series-wide fix so the layout does not shift into a horizontal scrollbar. No functional change.
+
+### 日本語
+
+- 設定画面でスクロールバーの幅を常に確保するようにしました（`scrollbar-gutter: stable`）。シリーズ共通の横スクロール対策で、レイアウトが崩れて横スクロールが生じるのを防ぎます。機能の変更はありません。
+
 ## [0.8.1] - 2026-12-07
 
 ### English
