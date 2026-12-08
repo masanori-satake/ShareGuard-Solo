@@ -31,60 +31,31 @@
 (function (global) {
   "use strict";
 
-  var MESSAGES = {
-    personalShared:
-      "このページは個人用に保存されているため、紛失のリスクがあります。持ち主の状況が変わると、共有しているメンバー全員がアクセスできなくなるおそれがあります。",
-    meetingNoteSelf:
-      "この会議メモは、あなたの個人スペース（OneDrive）に保存されています。個人スペースの文書には紛失のリスクがあります。",
-    meetingNoteOther: function (ownerName) {
-      var who = ownerName ? ownerName + " さん" : "他のメンバー";
-      return (
-        "この会議メモは " +
-        who +
-        "の個人スペースに保存されています。持ち主の状況が変わると、参加者全員がアクセスできなくなるおそれがあります。"
-      );
-    },
-    // Owner unknown (the usual case from the Loop adapter): the copy
-    // must not presume the viewer is the owner or the organiser — old
-    // notes belong to whoever first opened them, new ones to the
-    // organiser. Only the personal storage is asserted.
-    // The remedy sentence is its own line (the "\n"): the risk fact
-    // first, then what to do, starting on a fresh line so it is not
-    // buried at the end of a wrapped paragraph. The remedy is worded
-    // as copying, never moving — Loop has no move operation, only
-    // "ワークスペースにコピー", and "移してから" would promise an
-    // operation that does not exist (user feedback, 2026-12-07).
-    meetingNotePersonal:
-      "この会議メモは個人の場所にあります。持ち主のアカウントが削除されると、共有している人全員がアクセスできなくなるおそれがあります（紛失リスク）。\n共有ワークスペースにコピーしてから共有すると、チームの資産として残ります。",
-    shareMoment:
-      "このページは個人の場所にあります。このまま共有をすると、持ち主のアカウントが削除されると共有先の全員がアクセスできなくなるおそれがあります（紛失リスク）。\n共有ワークスペースにコピーしてから共有すると、チームの資産として残ります。",
-    inventoryNote:
-      "各ページが共有中かどうかは画面からは判定できないため、気になるページは個別に確認してください。会議メモはこの一覧に含まれません。",
-  };
+  // Display copy comes from ShareGuardI18n (i18n.js loads first in
+  // the manifest and the fixtures): chrome.i18n picks the UI language
+  // from _locales, and without the extension APIs the Japanese
+  // fallback dictionary serves the same wording as before. The
+  // remedy sentence in the meeting-note / share-moment banners is
+  // its own line (the "\n" in the message): the risk fact first,
+  // then what to do, starting on a fresh line so it is not buried
+  // at the end of a wrapped paragraph. The remedy is worded as
+  // copying, never moving — Loop has no move operation, only its
+  // copy-to-workspace menu item, and promising a move would name an
+  // operation that does not exist (user feedback, 2026-12-07).
+  function t(key, subs) {
+    var i18n = global.ShareGuardI18n;
+    return i18n && typeof i18n.t === "function" ? i18n.t(key, subs) : "";
+  }
 
-  // English equivalents of the copy above. The banner UI is Japanese
-  // only for now; these are kept beside the Japanese so the wording is
-  // decided once, in one place, before any i18n wiring exists.
-  var MESSAGES_EN = {
-    personalShared:
-      "This page is stored in a personal space, so it carries a risk of being lost. If the owner's situation changes, everyone it is shared with may lose access.",
-    meetingNoteSelf:
-      "These meeting notes are stored in your personal space (OneDrive). Documents in a personal space carry a risk of being lost.",
-    meetingNoteOther: function (ownerName) {
-      var who = ownerName ? ownerName : "another member";
-      return (
-        "These meeting notes are stored in " +
-        who +
-        "'s personal space. If the owner's situation changes, all participants may lose access."
-      );
-    },
-    meetingNotePersonal:
-      "These meeting notes live in a personal space. If the owner's account is deleted, everyone they are shared with may lose access (risk of loss).\nCopying them into a shared workspace before sharing keeps them as a team asset.",
-    shareMoment:
-      "This page lives in a personal space. If you share it as-is, everyone you share it with may lose access when the owner's account is deleted (risk of loss).\nCopying it into a shared workspace before sharing keeps it as a team asset.",
-    inventoryNote:
-      "Whether each page is shared cannot be determined from the screen, so check the pages that matter individually. Meeting notes are not included in this list.",
-  };
+  // Owner unknown (the usual case from the Loop adapter): the copy
+  // must not presume the viewer is the owner or the organiser — old
+  // notes belong to whoever first opened them, new ones to the
+  // organiser. Only the personal storage is asserted.
+  function meetingNoteOtherMessage(ownerName) {
+    return ownerName
+      ? t("bannerMeetingNoteOtherNamed", [ownerName])
+      : t("bannerMeetingNoteOther");
+  }
 
   function none(reason) {
     return { action: "none", kind: null, message: null, reason: reason };
@@ -113,7 +84,7 @@
         return {
           action: "subtle",
           kind: "meeting-note-other",
-          message: MESSAGES.meetingNoteOther(signals.ownerName || null),
+          message: meetingNoteOtherMessage(signals.ownerName || null),
           reason: "meeting-note-owned-by-other",
         };
       }
@@ -123,7 +94,7 @@
         return {
           action: "banner",
           kind: "meeting-note-self",
-          message: MESSAGES.meetingNoteSelf,
+          message: t("bannerMeetingNoteSelf"),
           reason: "meeting-note-owned-by-self",
         };
       }
@@ -135,7 +106,7 @@
       return {
         action: "banner",
         kind: "meeting-note-personal",
-        message: MESSAGES.meetingNotePersonal,
+        message: t("bannerMeetingNotePersonal"),
         reason: "meeting-note-personal",
       };
     }
@@ -146,7 +117,7 @@
       return {
         action: "banner",
         kind: "personal-shared",
-        message: MESSAGES.personalShared,
+        message: t("bannerPersonalShared"),
         reason: "personal-and-shared",
       };
     }
@@ -182,7 +153,7 @@
     return {
       action: "banner",
       kind: "share-moment",
-      message: MESSAGES.shareMoment,
+      message: t("bannerShareMoment"),
       reason: "share-moment-personal",
     };
   }
@@ -202,8 +173,13 @@
   // it presents the destination, the steps, and the stamp text, and
   // the owner clicks. Nothing is recorded here (stateless principle);
   // the stamp on the source page is the state.
-  var MOVE_TITLE_MARK = "【複製済み】";
-  var MOVE_LINK_PLACEHOLDER = "〈コピー先ページのリンクを貼る〉";
+  function moveTitleMark() {
+    return t("stampTitleMark");
+  }
+
+  function moveLinkPlaceholder() {
+    return t("stampLinkPlaceholder");
+  }
 
   function cleanGuideString(value, max) {
     if (typeof value !== "string") return null;
@@ -242,25 +218,26 @@
   // and stamping the workspace root as if it were the copy would send
   // readers to the wrong place. Unknown placeholders are left as-is.
   function buildStampText(input, destination) {
-    var date = cleanGuideString(input.date, 32) || "（日付）";
-    var title = cleanGuideString(input.pageTitle, 300) || "（ページ名）";
+    var date = cleanGuideString(input.date, 32) || t("stampDatePlaceholder");
+    var title =
+      cleanGuideString(input.pageTitle, 300) || t("stampPageTitlePlaceholder");
     var destinationName = destination
       ? destination.name
-      : "移動先の共有ワークスペース";
+      : t("guideDestinationGeneric");
     var destinationUrl =
       destination && destination.url
         ? destination.url
-        : "〈移動先ワークスペースのURL〉";
+        : t("stampDestinationUrlPlaceholder");
     var sourceUrl =
       cleanGuideString(input.sourceUrl, 2048) &&
       /^https?:\/\/[^\s/]+(?:\/|$)/i.test(input.sourceUrl.trim())
         ? input.sourceUrl.trim()
-        : "〈元ページのリンク〉";
+        : t("stampSourceUrlPlaceholder");
     var template = cleanGuideString(input.stampTemplate, 500);
     if (!template) {
       template = destination
-        ? "このページは {date} に共有ワークスペース「{destinationName}」へ複製されました。以後の編集は複製先で行ってください。複製先: {link}。このページはマスターではありません。"
-        : "このページは {date} に共有ワークスペースへ複製されました。以後の編集は複製先で行ってください。複製先: {link}。このページはマスターではありません。";
+        ? t("stampTemplateWithDestination")
+        : t("stampTemplateGeneric");
     }
     var values = {
       date: date,
@@ -270,7 +247,7 @@
       destinationUrl: destinationUrl,
       url: destinationUrl,
       sourceUrl: sourceUrl,
-      link: MOVE_LINK_PLACEHOLDER,
+      link: moveLinkPlaceholder(),
     };
     return template.replace(
       /\{(date|title|destination|destinationName|destinationUrl|url|sourceUrl|link)\}/g,
@@ -297,74 +274,61 @@
     }
     var destination = normalizeGuideDestination(options.destination);
     var destinationName = destination
-      ? "「" + destination.name + "」"
-      : "移動先の共有ワークスペース";
+      ? t("guideDestinationQuoted", [destination.name])
+      : t("guideDestinationGeneric");
     var stampText = buildStampText(options, destination);
-    var stampStep =
-      "元ページのタイトル先頭に「" +
-      MOVE_TITLE_MARK +
-      "」を付け、冒頭に下の刻印文を入れます。刻印文はパネルの「ページの先頭に挿入」で入れられます（入らない場合はコピーして貼ってください）。刻印文のリンク部分は、コピー先ページのリンクに差し替えます。";
+    var stampStep = t("guideStampStep", [moveTitleMark()]);
     // Two different locks, kept apart in the wording: the page lock
     // stops editing (so the source is not edited on by mistake after
     // copying, diverging from the copy), while the sharing
     // permission change narrows who can reach the source at all.
     // The edit lock comes immediately after stamping, before anyone
     // can wander back into the source and keep editing it.
-    var editLockStep =
-      "元ページの「…」メニューから「ページをロックする」を選び、すぐに編集を止めます。コピー元を誤って編集し続けると、コピー先と内容が食い違ってしまいます。";
-    var lockStep =
-      "あわせて元ページの共有権限を、他のメンバーが編集できない状態に変更します。こちらは共有の範囲の話で、上記の編集ロックとは別です。元ページは削除しません。";
+    var editLockStep = t("guideEditLockStep");
+    var lockStep = t("guideSharingLockStep");
 
     var guide = {
       surface: surface,
       isMeetingNote: surface === "meeting-note",
       destination: destination,
       destinationRegistered: !!destination,
-      destinationNote: destination
-        ? null
-        : "移動先が未登録です。設定画面の「移動先リスト」で共有ワークスペースを登録すると、ここで選べるようになります。未登録のままでも、下の一般形の手順は使えます。",
-      titleMark: MOVE_TITLE_MARK,
+      destinationNote: destination ? null : t("guideDestinationNote"),
+      titleMark: moveTitleMark(),
       stampText: stampText,
       // The unedited stamp is the detection key for an existing
       // stamp. The panel lets the user edit stampText before
       // inserting; that edited value must not become the only key,
       // or an existing stamp would be missed and duplicated.
       stampDetectionText: stampText,
-      stampNote:
-        "刻印文は入れる前に編集できます。" +
-        MOVE_LINK_PLACEHOLDER +
-        " の部分は、コピー先ページを開いてそのリンクに差し替えてください。",
+      stampNote: t("guideStampNote", [moveLinkPlaceholder()]),
       guidelineUrl: cleanGuideUrl(options.guidelineUrl),
     };
 
     if (guide.isMeetingNote) {
-      guide.title = "会議メモを共有ワークスペースへ残す手順";
-      guide.intro =
-        "会議メモはページ一覧（ツリー）に入らず、コピー用UIの場所は未確認です。そのため、現時点では手作業で内容をコピーする案内です。拡張はLoopの画面を自動操作しません。";
+      guide.title = t("guideMeetingTitle");
+      guide.intro = t("guideMeetingIntro");
       guide.caution = null;
       guide.steps = [
-        destinationName + "に新しいページを作ります。",
-        "この会議メモの内容を新しいページへコピーし、見出し・表・リンクなどが欠けていないか確認します。",
-        "コピー先ページを開き、以後はそちらが正本になることを確認します。",
-        stampStep.replace("元ページ", "元の会議メモ"),
-        "元の会議メモの編集を止めます。「…」メニューに「ページをロックする」があれば選びます（会議メモで使えるかは未確認です）。コピー元を誤って編集し続けると、コピー先と内容が食い違ってしまいます。",
-        "あわせて元の会議メモの共有権限を、他のメンバーが編集できない状態に変更します。こちらは共有の範囲の話で、上記の編集を止める操作とは別です。元の会議メモは削除しません（Teamsの会議からのリンクが切れるため）。",
+        t("guideMeetingStepCreate", [destinationName]),
+        t("guideMeetingStepCopyContent"),
+        t("guideMeetingStepConfirm"),
+        t("guideMeetingStampStep", [moveTitleMark()]),
+        t("guideMeetingEditLockStep"),
+        t("guideMeetingSharingLockStep"),
       ];
       return guide;
     }
 
-    guide.title = "共有ワークスペースにコピーする手順";
-    guide.intro =
-      "拡張はLoopの画面を自動操作しません。次の順に操作してください。";
-    guide.caution =
-      "「ワークスペースに追加」ではなく「ワークスペースにコピー」を選んでください。追加はリンク参照で、実体と持ち主は個人側に残るため、紛失リスクは解消しません。";
+    guide.title = t("guideTitle");
+    guide.intro = t("guideIntro");
+    guide.caution = t("guideCaution");
     guide.steps = [
-      "左の一覧（ページ一覧）で、このページの行の「…」を開きます。",
-      "「ワークスペースにコピー」を選びます（隣の「ワークスペースに追加」ではありません）。",
+      t("guideStepOpenTreeMenu"),
+      t("guideStepChooseCopy"),
       destination
-        ? "移動先として" + destinationName + "を選びます。"
-        : "移動先の共有ワークスペースを選びます。",
-      "コピー先ページを開き、内容がそろっていて、以後はそちらが正本になることを確認します。",
+        ? t("guideStepChooseDestination", [destinationName])
+        : t("guideStepChooseDestinationGeneric"),
+      t("guideStepConfirmCopy"),
       stampStep,
       editLockStep,
       lockStep,
@@ -503,7 +467,7 @@
         title:
           typeof e.title === "string" && e.title.trim()
             ? e.title.trim()
-            : "（無題）",
+            : t("invUntitled"),
         type: type,
         level: typeof e.level === "number" && e.level > 0 ? e.level : null,
       };
@@ -529,7 +493,7 @@
       partial: rendered < total,
       counts: counts,
       items: items,
-      note: MESSAGES.inventoryNote,
+      note: t("invNote"),
     };
   }
 
@@ -541,7 +505,5 @@
     stampPresentNearTop: stampPresentNearTop,
     buildStampInsertText: buildStampInsertText,
     summarizeInventory: summarizeInventory,
-    MESSAGES: MESSAGES,
-    MESSAGES_EN: MESSAGES_EN,
   };
 })(typeof globalThis !== "undefined" ? globalThis : this);

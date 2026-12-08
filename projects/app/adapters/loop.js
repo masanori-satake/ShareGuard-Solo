@@ -329,13 +329,24 @@
     return typeof doc.title === "string" && doc.title ? doc.title : null;
   }
 
-  // The "共有場所" flyout, read only when it is already open. Returns the
-  // shared-location labels, or null when the flyout is not open.
+  // The shared-locations flyout ("共有場所" / "Shared locations"),
+  // read only when it is already open. Returns the shared-location
+  // labels, or null when the flyout is not open. The heading is an
+  // exact match in either UI language, like the other detection
+  // labels in this adapter; the English forms are unverified on a
+  // real page, and a non-match simply yields null (no signal).
+  var SHARED_LOCATIONS_HEADINGS = [
+    "次の場所に共有",
+    "Shared in",
+    "Shared locations",
+    "Shared to",
+  ];
+
   function readSharedLocations(doc) {
     var headings = queryAll(doc, 'h1, h2, h3, h4, h5, h6, [role="heading"]');
     var heading = null;
     for (var i = 0; i < headings.length; i++) {
-      if (elementText(headings[i]) === "次の場所に共有") {
+      if (SHARED_LOCATIONS_HEADINGS.indexOf(elementText(headings[i])) >= 0) {
         heading = headings[i];
         break;
       }

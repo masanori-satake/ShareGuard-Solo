@@ -149,6 +149,110 @@
     optDraftImportedDropped:
       " 使えない項目 $count$ 件は読み込まれませんでした（$items$）。",
     optListSeparator: "、",
+    bannerPersonalShared:
+      "このページは個人用に保存されているため、紛失のリスクがあります。持ち主の状況が変わると、共有しているメンバー全員がアクセスできなくなるおそれがあります。",
+    bannerMeetingNoteSelf:
+      "この会議メモは、あなたの個人スペース（OneDrive）に保存されています。個人スペースの文書には紛失のリスクがあります。",
+    bannerMeetingNoteOtherNamed:
+      "この会議メモは $name$ さんの個人スペースに保存されています。持ち主の状況が変わると、参加者全員がアクセスできなくなるおそれがあります。",
+    bannerMeetingNoteOther:
+      "この会議メモは 他のメンバーの個人スペースに保存されています。持ち主の状況が変わると、参加者全員がアクセスできなくなるおそれがあります。",
+    bannerMeetingNotePersonal:
+      "この会議メモは個人の場所にあります。持ち主のアカウントが削除されると、共有している人全員がアクセスできなくなるおそれがあります（紛失リスク）。\n共有ワークスペースにコピーしてから共有すると、チームの資産として残ります。",
+    bannerShareMoment:
+      "このページは個人の場所にあります。このまま共有をすると、持ち主のアカウントが削除されると共有先の全員がアクセスできなくなるおそれがあります（紛失リスク）。\n共有ワークスペースにコピーしてから共有すると、チームの資産として残ります。",
+    guideDestinationQuoted: "「$name$」",
+    guideDestinationGeneric: "コピー先の共有ワークスペース",
+    guideDestinationNote:
+      "コピー先が未登録です。設定画面の「コピー先リスト」で共有ワークスペースを登録すると、ここで選べるようになります。未登録のままでも、下の一般形の手順は使えます。",
+    guideStampNote:
+      "刻印文は入れる前に編集できます。$placeholder$ の部分は、コピー先ページを開いてそのリンクに差し替えてください。",
+    guideTitle: "共有ワークスペースにコピーする手順",
+    guideIntro:
+      "拡張はLoopの画面を自動操作しません。次の順に操作してください。",
+    guideCaution:
+      "「ワークスペースに追加」ではなく「ワークスペースにコピー」を選んでください。追加はリンク参照で、実体と持ち主は個人側に残るため、紛失リスクは解消しません。",
+    guideStepOpenTreeMenu:
+      "左の一覧（ページ一覧）で、このページの行の「…」を開きます。",
+    guideStepChooseCopy:
+      "「ワークスペースにコピー」を選びます（隣の「ワークスペースに追加」ではありません）。",
+    guideStepChooseDestination: "コピー先として$destination$を選びます。",
+    guideStepChooseDestinationGeneric:
+      "コピー先の共有ワークスペースを選びます。",
+    guideStepConfirmCopy:
+      "コピー先ページを開き、内容がそろっていて、以後はそちらが正本になることを確認します。",
+    guideStampStep:
+      "元ページのタイトル先頭に「$mark$」を付け、冒頭に下の刻印文を入れます。刻印文はパネルの「ページの先頭に挿入」で入れられます（入らない場合はコピーして貼ってください）。刻印文のリンク部分は、コピー先ページのリンクに差し替えます。",
+    guideEditLockStep:
+      "元ページの「…」メニューから「ページをロックする」を選び、すぐに編集を止めます。コピー元を誤って編集し続けると、コピー先と内容が食い違ってしまいます。",
+    guideSharingLockStep:
+      "あわせて元ページの共有権限を、他のメンバーが編集できない状態に変更します。こちらは共有の範囲の話で、上記の編集ロックとは別です。元ページは削除しません。",
+    guideMeetingTitle: "会議メモを共有ワークスペースへ残す手順",
+    guideMeetingIntro:
+      "会議メモはページ一覧（ツリー）に入らず、コピー用UIの場所は未確認です。そのため、現時点では手作業で内容をコピーする案内です。拡張はLoopの画面を自動操作しません。",
+    guideMeetingStepCreate: "$destination$に新しいページを作ります。",
+    guideMeetingStepCopyContent:
+      "この会議メモの内容を新しいページへコピーし、見出し・表・リンクなどが欠けていないか確認します。",
+    guideMeetingStepConfirm:
+      "コピー先ページを開き、以後はそちらが正本になることを確認します。",
+    guideMeetingStampStep:
+      "元の会議メモのタイトル先頭に「$mark$」を付け、冒頭に下の刻印文を入れます。刻印文はパネルの「ページの先頭に挿入」で入れられます（入らない場合はコピーして貼ってください）。刻印文のリンク部分は、コピー先ページのリンクに差し替えます。",
+    guideMeetingEditLockStep:
+      "元の会議メモの編集を止めます。「…」メニューに「ページをロックする」があれば選びます（会議メモで使えるかは未確認です）。コピー元を誤って編集し続けると、コピー先と内容が食い違ってしまいます。",
+    guideMeetingSharingLockStep:
+      "あわせて元の会議メモの共有権限を、他のメンバーが編集できない状態に変更します。こちらは共有の範囲の話で、上記の編集を止める操作とは別です。元の会議メモは削除しません（Teamsの会議からのリンクが切れるため）。",
+    stampTitleMark: "【複製済み】",
+    stampLinkPlaceholder: "〈コピー先ページのリンクを貼る〉",
+    stampDatePlaceholder: "（日付）",
+    stampPageTitlePlaceholder: "（ページ名）",
+    stampDestinationUrlPlaceholder: "〈コピー先ワークスペースのURL〉",
+    stampSourceUrlPlaceholder: "〈元ページのリンク〉",
+    stampTemplateWithDestination:
+      "このページは {date} に共有ワークスペース「{destinationName}」へ複製されました。以後の編集は複製先で行ってください。複製先: {link}。このページはマスターではありません。",
+    stampTemplateGeneric:
+      "このページは {date} に共有ワークスペースへ複製されました。以後の編集は複製先で行ってください。複製先: {link}。このページはマスターではありません。",
+    stampInsertFailed:
+      "挿入できませんでした。刻印文をコピーして、ページの先頭に貼ってください。",
+    stampInserting: "挿入しています…",
+    stampInserted:
+      "ページの先頭に挿入しました。リンク部分をコピー先ページのリンクに差し替えてください。",
+    stampAlreadyPresent:
+      "刻印文はすでにページの先頭に入っています。二重には入れませんでした。",
+    stampEmpty: "刻印文が空です。",
+    stampInsertUnconfirmed:
+      "挿入を確認できませんでした。ページの先頭を確認し、入っていなければ刻印文をコピーして貼ってください。",
+    stampCopied: "コピーしました。",
+    stampCopyFailed:
+      "コピーできませんでした。刻印文を選択してコピーしてください。",
+    invNote:
+      "各ページが共有中かどうかは画面からは判定できないため、気になるページは個別に確認してください。会議メモはこの一覧に含まれません。",
+    invUntitled: "（無題）",
+    invButton: "棚卸し",
+    invTitle: "個人の場所にあるページ $count$件",
+    invTypePage: "通常ページ",
+    invTypeOther: "その他",
+    invCounts:
+      "通常ページ $page$件 / Copilot Page $copilot$件 / その他 $other$件",
+    invCountsPartial:
+      "表示中の内訳：通常ページ $page$件 / Copilot Page $copilot$件 / その他 $other$件",
+    invPartial:
+      "表示中の $rendered$件 / 全 $total$件（スクロールで読み込まれる分は未取得）",
+    uiCopyProcedure: "コピーの手順",
+    uiLater: "後で",
+    uiClose: "閉じる",
+    uiDestinationLabel: "コピー先",
+    uiDestinationOrg: "組織設定",
+    uiDestinationPersonal: "個人の追加",
+    uiDestinationWithLayer: "$name$（$layer$）",
+    uiOpenOptions: "設定画面を開く",
+    uiOpenDestination: "コピー先を開く",
+    uiSteps: "手順",
+    uiStampHeading: "元ページの刻印",
+    uiTitleMark: "タイトル先頭の印: $mark$",
+    uiStampLabel: "冒頭に入れる刻印文",
+    uiInsertStamp: "ページの先頭に挿入",
+    uiCopyStamp: "刻印文をコピー",
+    uiGuidelineLink: "ガイドラインを開く",
   };
 
   function chromeI18n() {

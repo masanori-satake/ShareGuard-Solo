@@ -6,12 +6,13 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 
-const source = readFileSync(
-  new URL("../projects/app/core.js", import.meta.url),
-  "utf8",
-);
+// core.js reads its display copy through ShareGuardI18n, so i18n.js
+// loads first (the manifest order). Without chrome.i18n the Japanese
+// fallback dictionary serves, keeping the Japanese assertions below.
 const ctx = vm.createContext({});
-vm.runInContext(source, ctx);
+for (const file of ["../projects/app/i18n.js", "../projects/app/core.js"]) {
+  vm.runInContext(readFileSync(new URL(file, import.meta.url), "utf8"), ctx);
+}
 const {
   decide,
   decideShareMoment,
@@ -253,7 +254,7 @@ test("move guide: page steps use the tree row copy item, never add", () => {
   const steps = g.steps.join("\n");
   assert.match(steps, /左の一覧（ページ一覧）で、このページの行の「…」/);
   assert.match(steps, /「ワークスペースにコピー」を選びます/);
-  assert.match(steps, /移動先として「プロジェクト共有ワークスペース」/);
+  assert.match(steps, /コピー先として「プロジェクト共有ワークスペース」/);
   assert.match(steps, /タイトル先頭に「【複製済み】」/);
   assert.match(steps, /元ページは削除しません/);
   // Edit lock right after stamping, named apart from the sharing
@@ -323,9 +324,9 @@ test("move guide: no destination registered -> generic steps plus how to registe
   });
   assert.equal(g.destinationRegistered, false);
   assert.equal(g.destination, null);
-  assert.match(g.destinationNote, /移動先が未登録です/);
-  assert.match(g.destinationNote, /設定画面の「移動先リスト」/);
-  assert.match(g.steps.join("\n"), /移動先の共有ワークスペースを選びます/);
+  assert.match(g.destinationNote, /コピー先が未登録です/);
+  assert.match(g.destinationNote, /設定画面の「コピー先リスト」/);
+  assert.match(g.steps.join("\n"), /コピー先の共有ワークスペースを選びます/);
   assert.match(g.stampText, /共有ワークスペースへ複製されました/);
 });
 
@@ -378,7 +379,7 @@ test("move guide: wording promises copying, never a move operation", () => {
       date: "2026-12-07",
     });
     const text = [g.title, g.intro, g.caution || "", ...g.steps].join("\n");
-    assert.doesNotMatch(text, /移す|移して|へ移動/);
+    assert.doesNotMatch(text, /移す|移して|へ移動|移動先/);
     // The stamp step names the insert button and its copy fallback.
     assert.match(text, /「ページの先頭に挿入」/);
     assert.match(text, /入らない場合はコピーして貼ってください/);

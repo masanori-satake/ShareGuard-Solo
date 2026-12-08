@@ -405,5 +405,298 @@
   },
   "optListSeparator": {
     "message": ", "
+  },
+  "bannerPersonalShared": {
+    "message": "This page is stored in a personal space, so it carries a risk of being lost. If the owner's situation changes, everyone it is shared with may lose access."
+  },
+  "bannerMeetingNoteSelf": {
+    "message": "These meeting notes are stored in your personal space (OneDrive). Documents in a personal space carry a risk of being lost."
+  },
+  "bannerMeetingNoteOtherNamed": {
+    "message": "These meeting notes are stored in $name$'s personal space. If the owner's situation changes, all participants may lose access.",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "bannerMeetingNoteOther": {
+    "message": "These meeting notes are stored in another member's personal space. If the owner's situation changes, all participants may lose access."
+  },
+  "bannerMeetingNotePersonal": {
+    "message": "These meeting notes live in a personal space. If the owner's account is deleted, everyone they are shared with may lose access (risk of loss).\nCopying them into a shared workspace before sharing keeps them as a team asset."
+  },
+  "bannerShareMoment": {
+    "message": "This page lives in a personal space. If you share it as-is, everyone you share it with may lose access when the owner's account is deleted (risk of loss).\nCopying it into a shared workspace before sharing keeps it as a team asset."
+  },
+  "guideDestinationQuoted": {
+    "message": "“$name$”",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "guideDestinationGeneric": {
+    "message": "the destination shared workspace"
+  },
+  "guideDestinationNote": {
+    "message": "No copy destination is registered yet. Register a shared workspace in the “Copy destinations” list on the settings page and you can choose it here. The general procedure below works without one."
+  },
+  "guideStampNote": {
+    "message": "You can edit the stamp text before inserting it. Replace $placeholder$ with the link to the copied page once you open it.",
+    "placeholders": {
+      "placeholder": {
+        "content": "$1"
+      }
+    }
+  },
+  "guideTitle": {
+    "message": "How to copy to a shared workspace"
+  },
+  "guideIntro": {
+    "message": "The extension does not operate Loop's screen for you. Follow these steps in order."
+  },
+  "guideCaution": {
+    "message": "Choose “Copy to workspace”, not “Add to workspace”. Adding is only a link reference: the page itself and its owner stay on the personal side, so the risk of loss remains."
+  },
+  "guideStepOpenTreeMenu": {
+    "message": "In the list on the left (the page list), open the “…” menu on this page's row."
+  },
+  "guideStepChooseCopy": {
+    "message": "Choose “Copy to workspace” (not the neighbouring “Add to workspace”)."
+  },
+  "guideStepChooseDestination": {
+    "message": "Choose $destination$ as the copy destination.",
+    "placeholders": {
+      "destination": {
+        "content": "$1"
+      }
+    }
+  },
+  "guideStepChooseDestinationGeneric": {
+    "message": "Choose the shared workspace to copy to."
+  },
+  "guideStepConfirmCopy": {
+    "message": "Open the copied page, check that everything is there, and confirm that it is the master copy from now on."
+  },
+  "guideStampStep": {
+    "message": "Add “$mark$” to the start of the source page's title, and put the stamp text below at its top. The panel's “Insert at top of page” button inserts the stamp (if that does not work, copy and paste it). Replace the link part of the stamp with the link to the copied page.",
+    "placeholders": {
+      "mark": {
+        "content": "$1"
+      }
+    }
+  },
+  "guideEditLockStep": {
+    "message": "From the source page's “…” menu, choose “Lock page” to stop editing it right away. If the source keeps being edited by mistake, it will drift apart from the copy."
+  },
+  "guideSharingLockStep": {
+    "message": "Also change the source page's sharing permissions so other members cannot edit it. That is about who can reach it, separate from the edit lock above. Do not delete the source page."
+  },
+  "guideMeetingTitle": {
+    "message": "How to keep meeting notes in a shared workspace"
+  },
+  "guideMeetingIntro": {
+    "message": "Meeting notes do not appear in the page list (tree), and where their copy UI lives is unconfirmed, so for now this is a manual copy. The extension does not operate Loop's screen for you."
+  },
+  "guideMeetingStepCreate": {
+    "message": "Create a new page in $destination$.",
+    "placeholders": {
+      "destination": {
+        "content": "$1"
+      }
+    }
+  },
+  "guideMeetingStepCopyContent": {
+    "message": "Copy the contents of these meeting notes into the new page, and check that headings, tables, links, and the like are all there."
+  },
+  "guideMeetingStepConfirm": {
+    "message": "Open the copied page and confirm that it is the master copy from now on."
+  },
+  "guideMeetingStampStep": {
+    "message": "Add “$mark$” to the start of the original meeting notes' title, and put the stamp text below at its top. The panel's “Insert at top of page” button inserts the stamp (if that does not work, copy and paste it). Replace the link part of the stamp with the link to the copied page.",
+    "placeholders": {
+      "mark": {
+        "content": "$1"
+      }
+    }
+  },
+  "guideMeetingEditLockStep": {
+    "message": "Stop editing the original meeting notes. If the “…” menu has “Lock page”, choose it (whether it is available for meeting notes is unconfirmed). If the source keeps being edited by mistake, it will drift apart from the copy."
+  },
+  "guideMeetingSharingLockStep": {
+    "message": "Also change the original meeting notes' sharing permissions so other members cannot edit them. That is about who can reach them, separate from stopping editing above. Do not delete the original meeting notes (the link from the Teams meeting would break)."
+  },
+  "stampTitleMark": {
+    "message": "[Copied]"
+  },
+  "stampLinkPlaceholder": {
+    "message": "<paste the link to the copied page here>"
+  },
+  "stampDatePlaceholder": {
+    "message": "(date)"
+  },
+  "stampPageTitlePlaceholder": {
+    "message": "(page title)"
+  },
+  "stampDestinationUrlPlaceholder": {
+    "message": "<URL of the destination workspace>"
+  },
+  "stampSourceUrlPlaceholder": {
+    "message": "<link to the source page>"
+  },
+  "stampTemplateWithDestination": {
+    "message": "This page was copied to the shared workspace “{destinationName}” on {date}. Please make further edits in the copy. Copy: {link}. This page is not the master copy."
+  },
+  "stampTemplateGeneric": {
+    "message": "This page was copied to a shared workspace on {date}. Please make further edits in the copy. Copy: {link}. This page is not the master copy."
+  },
+  "stampInsertFailed": {
+    "message": "Could not insert it. Copy the stamp text and paste it at the top of the page."
+  },
+  "stampInserting": {
+    "message": "Inserting…"
+  },
+  "stampInserted": {
+    "message": "Inserted at the top of the page. Replace the link part with the link to the copied page."
+  },
+  "stampAlreadyPresent": {
+    "message": "The stamp text is already at the top of the page, so it was not inserted again."
+  },
+  "stampEmpty": {
+    "message": "The stamp text is empty."
+  },
+  "stampInsertUnconfirmed": {
+    "message": "Could not confirm the insertion. Check the top of the page, and if the stamp is not there, copy and paste it."
+  },
+  "stampCopied": {
+    "message": "Copied."
+  },
+  "stampCopyFailed": {
+    "message": "Could not copy it. Select the stamp text and copy it manually."
+  },
+  "invNote": {
+    "message": "Whether each page is shared cannot be determined from the screen, so check the pages that matter individually. Meeting notes are not included in this list."
+  },
+  "invUntitled": {
+    "message": "(Untitled)"
+  },
+  "invButton": {
+    "message": "Inventory"
+  },
+  "invTitle": {
+    "message": "Pages in personal spaces: $count$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "invTypePage": {
+    "message": "Page"
+  },
+  "invTypeOther": {
+    "message": "Other"
+  },
+  "invCounts": {
+    "message": "Pages: $page$ / Copilot Pages: $copilot$ / Other: $other$",
+    "placeholders": {
+      "page": {
+        "content": "$1"
+      },
+      "copilot": {
+        "content": "$2"
+      },
+      "other": {
+        "content": "$3"
+      }
+    }
+  },
+  "invCountsPartial": {
+    "message": "Of those shown — Pages: $page$ / Copilot Pages: $copilot$ / Other: $other$",
+    "placeholders": {
+      "page": {
+        "content": "$1"
+      },
+      "copilot": {
+        "content": "$2"
+      },
+      "other": {
+        "content": "$3"
+      }
+    }
+  },
+  "invPartial": {
+    "message": "Showing $rendered$ of $total$ (pages loaded by scrolling are not included)",
+    "placeholders": {
+      "rendered": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "uiCopyProcedure": {
+    "message": "Copy procedure"
+  },
+  "uiLater": {
+    "message": "Later"
+  },
+  "uiClose": {
+    "message": "Close"
+  },
+  "uiDestinationLabel": {
+    "message": "Copy destination"
+  },
+  "uiDestinationOrg": {
+    "message": "organisation settings"
+  },
+  "uiDestinationPersonal": {
+    "message": "personal addition"
+  },
+  "uiDestinationWithLayer": {
+    "message": "$name$ ($layer$)",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      },
+      "layer": {
+        "content": "$2"
+      }
+    }
+  },
+  "uiOpenOptions": {
+    "message": "Open settings"
+  },
+  "uiOpenDestination": {
+    "message": "Open copy destination"
+  },
+  "uiSteps": {
+    "message": "Steps"
+  },
+  "uiStampHeading": {
+    "message": "Stamp for the source page"
+  },
+  "uiTitleMark": {
+    "message": "Title prefix mark: $mark$",
+    "placeholders": {
+      "mark": {
+        "content": "$1"
+      }
+    }
+  },
+  "uiStampLabel": {
+    "message": "Stamp text for the top of the page"
+  },
+  "uiInsertStamp": {
+    "message": "Insert at top of page"
+  },
+  "uiCopyStamp": {
+    "message": "Copy stamp text"
+  },
+  "uiGuidelineLink": {
+    "message": "Open the guidelines"
   }
 }

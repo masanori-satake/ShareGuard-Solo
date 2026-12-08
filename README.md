@@ -1,6 +1,6 @@
 # ShareGuard-Solo
 
-[![version](https://img.shields.io/badge/version-0.8.5-blue)](projects/app/manifest.json)
+[![version](https://img.shields.io/badge/version-0.8.6-blue)](projects/app/manifest.json)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![Privacy: 100% Local](https://img.shields.io/badge/Privacy-100%25%20Local-brightgreen)](#privacy)
 
@@ -28,11 +28,12 @@ State lives on the pages themselves (a mark in the title, a notice at the top, p
 
 - **Loss-risk banner at the share moment** — page-level sharing state is not exposed in the Loop page itself, so the warning fires when sharing starts: clicking Share on a personally stored page (My workspace, a Copilot Page) shows a banner explaining the risk in plain facts, with the remedy — copy it into a shared workspace before sharing — on its own line, and a button that opens the copy procedure.
 - **Meeting-note banner** — meeting notes are recognised from their URL shape and carry the banner on open: they live in one person's OneDrive, whoever that person is, and are shared with the participants by nature.
-- **Inventory** — on a personally stored page, a quiet "棚卸し" (inventory) button lists the pages sitting in your personal space, read from Loop's page tree with a breakdown by type. Whether each page is shared cannot be determined from the screen, and meeting notes are not in the tree; the panel states both bounds instead of guessing. The button can be hidden in settings.
+- **Inventory** — on a personally stored page, a quiet "Inventory" button lists the pages sitting in your personal space, read from Loop's page tree with a breakdown by type. Whether each page is shared cannot be determined from the screen, and meeting notes are not in the tree; the panel states both bounds instead of guessing. The button can be hidden in settings.
 - **Departure mode (planned)** — the inventory as a step-by-step checklist for when a transfer or departure is decided.
-- **Guided copy flow** — the banner's "コピーの手順" (the copy procedure) button opens a panel with the configured destinations (organisation list plus your own additions, last used preselected), the exact procedure for the chosen destination, and the stamp text with an insert-at-the-top button (copying stays as the fallback). For Loop pages and Copilot Pages it points at the page tree's row menu and separates "ワークスペースにコピー" (a real copy) from the neighbouring "ワークスペースに追加" (a link reference that leaves the owner unchanged). Meeting notes, whose copy UI location is still unconfirmed, get an honest manual-copy procedure. The extension never operates Loop's menus itself; the only write it offers is inserting the stamp when you press that button, claimed as done only when reading the page back shows it there. The source is stamped and locked, never deleted.
-- **Organisation settings by distribution** — nothing organisation-specific is hardcoded. Recommended destinations, stamp wording, and guideline links arrive as a settings file: import a JSON file, or register a URL and the extension refetches it every 12 hours (with an optional per-URL access token for SSO-backed servers). Distributed settings are validated before use, and the standard destination list can be extended with your own entries and trimmed by hiding entries.
+- **Guided copy flow** — the banner's "Copy procedure" button opens a panel with the configured copy destinations (organisation list plus your own additions, last used preselected), the exact procedure for the chosen copy destination, and the stamp text with an insert-at-the-top button (copying stays as the fallback). For Loop pages and Copilot Pages it points at the page tree's row menu and separates "Copy to workspace" (a real copy) from the neighbouring "Add to workspace" (a link reference that leaves the owner unchanged). Meeting notes, whose copy UI location is still unconfirmed, get an honest manual-copy procedure. The extension never operates Loop's menus itself; the only write it offers is inserting the stamp when you press that button, claimed as done only when reading the page back shows it there. The source is stamped and locked, never deleted.
+- **Organisation settings by distribution** — nothing organisation-specific is hardcoded. Recommended copy destinations, stamp wording, and guideline links arrive as a settings file: import a JSON file, or register a URL and the extension refetches it every 12 hours (with an optional per-URL access token for SSO-backed servers). Distributed settings are validated before use, and the standard copy-destination list can be extended with your own entries and trimmed by hiding entries.
 - **Diagnostics mode** — a panel showing exactly what was detected and from which signals, so real-machine checks can be reported with one screenshot.
+- **English / Japanese UI** — the banner, panels, stamp text, and options page follow the browser UI language (other languages fall back to English).
 - **100% local, zero tracking** — detection runs on the page in your own browser. Nothing about the pages you view is collected or sent anywhere; the only request the extension makes is fetching the settings file from a URL you registered yourself, which sends your browser session (cookies) and, when you set one, that URL's access token.
 
 ## Development status
@@ -79,9 +80,10 @@ ShareGuard-Solo は利用者側の対策です。ページが個人側に置か�
 - **会議メモのバナー** — 会議メモは URL の形から識別でき、開いた時点でバナーが出ます。誰のものかによらず個人の OneDrive にあり、参加者と共有されているのが前提だからです。
 - **棚卸し** — 個人側に置かれたページで、静かな「棚卸し」ボタンから、個人の場所にあるページの一覧を Loop のページ一覧（ツリー）から読み取って種別ごとに示します。各ページが共有中かどうかは画面からは判定できず、会議メモは一覧に含まれません。推測せず、その限界をパネルに明記します。ボタンは設定で非表示にできます。
 - **退職モード（予定）** — 異動・退職が決まったとき、棚卸しの一覧を順に処理するチェックリストとして使えます。
-- **案内型のコピー手順** — バナーの「コピーの手順」ボタンで、設定済みの移動先（組織のリスト＋個人の追加。前回使った先を初期選択）、選んだ移動先への手順、「ページの先頭に挿入」ボタン付きの刻印文（コピーはフォールバックとして残ります）をパネルに示します。Loop ページと Copilot Pages では、ページ一覧（ツリー）の行メニューを案内し、「ワークスペースにコピー」（実体のコピー）と隣の「ワークスペースに追加」（リンク参照で持ち主は変わらない）を区別して明示します。会議メモはコピー用UIの場所が未確認のため、手作業で内容をコピーする手順を正直に案内します。拡張が Loop のメニューを自動操作することはありません。書き込みは、ボタンを押したときの刻印文の先頭挿入だけで、入ったことをページを読み戻して確認できた場合にのみ成功と表示します。元ページは刻印とロックで残し、削除しません。
-- **組織設定の配布** — 組織依存の部分はハードコードしません。推奨の移動先リスト、刻印文言、ガイドラインへのリンクは設定ファイルで配ります。JSON ファイルの読み込み、または URL の登録（12時間ごとに自動で再取得。SSO の裏のサーバ向けに URL 専用のアクセストークンにも対応）。配布された設定は検証してから使い、標準の移動先リストには自分の格納先を足したり、不要な項目を非表示にしたりできます。
+- **案内型のコピー手順** — バナーの「コピーの手順」ボタンで、設定済みのコピー先（組織のリスト＋個人の追加。前回使った先を初期選択）、選んだコピー先への手順、「ページの先頭に挿入」ボタン付きの刻印文（コピーはフォールバックとして残ります）をパネルに示します。Loop ページと Copilot Pages では、ページ一覧（ツリー）の行メニューを案内し、「ワークスペースにコピー」（実体のコピー）と隣の「ワークスペースに追加」（リンク参照で持ち主は変わらない）を区別して明示します。会議メモはコピー用UIの場所が未確認のため、手作業で内容をコピーする手順を正直に案内します。拡張が Loop のメニューを自動操作することはありません。書き込みは、ボタンを押したときの刻印文の先頭挿入だけで、入ったことをページを読み戻して確認できた場合にのみ成功と表示します。元ページは刻印とロックで残し、削除しません。
+- **組織設定の配布** — 組織依存の部分はハードコードしません。推奨のコピー先リスト、刻印文言、ガイドラインへのリンクは設定ファイルで配ります。JSON ファイルの読み込み、または URL の登録（12時間ごとに自動で再取得。SSO の裏のサーバ向けに URL 専用のアクセストークンにも対応）。配布された設定は検証してから使い、標準のコピー先リストには自分の格納先を足したり、不要な項目を非表示にしたりできます。
 - **診断モード** — 何をどの信号から検出したかをパネルに表示し、実機確認をスクリーンショット1枚で報告できます。
+- **日英表示** — バナー、パネル、刻印文、設定画面はブラウザの UI 言語に合わせて表示します（対応言語以外は英語）。
 - **100% ローカル、トラッキングなし** — 検出は自分のブラウザの中で完結します。見ているページの情報が収集・送信されることはありません。外部へのリクエストは、自分で登録した設定 URL からの取得だけで、その際にブラウザのセッション（Cookie）と、設定していればその URL 用のアクセストークンが送られます。
 
 ## 開発状況
