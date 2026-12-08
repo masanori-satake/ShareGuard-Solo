@@ -1,0 +1,11 @@
+{
+  "appName": {
+    "message": "ShareGuard-Solo"
+  },
+  "appDesc": {
+    "message": "共有中のLoopページや会議メモが個人の場所にあるときに警告し、持ち主の異動・退職で失われる前に共有ワークスペースへのコピーを促します。"
+  },
+  "actionTitle": {
+    "message": "ShareGuard-Solo の設定を開く"
+  }
+}

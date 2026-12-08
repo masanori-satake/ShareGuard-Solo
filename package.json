@@ -3,9 +3,9 @@
   "private": true,
   "scripts": {
     "build": "python3 scripts/check_version.py && python3 scripts/create_package.py",
-    "test": "node --check projects/app/settings.js && node --check projects/app/background.js && node --check projects/app/core.js && node --check projects/app/adapters/fixture.js && node --check projects/app/adapters/loop.js && node --check projects/app/ui.js && node --check projects/app/content.js && node --check projects/app/options.js && node --test tests/core.test.mjs && node --test tests/adapter.test.mjs && node --test tests/loop-adapter.test.mjs && node --test tests/settings.test.mjs && python3 scripts/check_version.py",
+    "test": "node --check projects/app/settings.js && node --check projects/app/background.js && node --check projects/app/core.js && node --check projects/app/adapters/fixture.js && node --check projects/app/adapters/loop.js && node --check projects/app/ui.js && node --check projects/app/content.js && node --check projects/app/options.js && node --test tests/core.test.mjs && node --test tests/adapter.test.mjs && node --test tests/loop-adapter.test.mjs && node --test tests/settings.test.mjs && node --test tests/manifest.test.mjs && python3 scripts/check_version.py",
     "update-version": "python3 scripts/update_version.py"
   },
   "type": "module",
-  "version": "0.8.3"
+  "version": "0.8.4"
 }

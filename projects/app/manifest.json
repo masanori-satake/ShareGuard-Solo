@@ -6,7 +6,7 @@
       "32": "icons/icon32.png",
       "48": "icons/icon48.png"
     },
-    "default_title": "ShareGuard-Solo の設定を開く"
+    "default_title": "__MSG_actionTitle__"
   },
   "background": {
     "service_worker": "background.js"
@@ -24,13 +24,13 @@
       "matches": [
         "https://loop.cloud.microsoft/*",
         "https://loop.cloud.microsoft.com/*",
-        "https://loop.microsoft.com/*",
-        "http://localhost/*"
+        "https://loop.microsoft.com/*"
       ],
       "run_at": "document_idle"
     }
   ],
-  "description": "ShareGuard-Solo warns when a Loop page or meeting note lives in a personal space while shared with others, so it is not lost when its owner moves or leaves.",
+  "default_locale": "en",
+  "description": "__MSG_appDesc__",
   "icons": {
     "128": "icons/icon128.png",
     "16": "icons/icon16.png",
@@ -38,9 +38,9 @@
     "48": "icons/icon48.png"
   },
   "manifest_version": 3,
-  "name": "ShareGuard-Solo",
+  "name": "__MSG_appName__",
   "optional_host_permissions": ["https://*/*"],
   "options_page": "options.html",
   "permissions": ["alarms", "storage"],
-  "version": "0.8.3"
+  "version": "0.8.4"
 }
