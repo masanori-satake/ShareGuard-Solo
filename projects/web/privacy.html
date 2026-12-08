@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>プライバシーポリシー - ShareGuard-Solo</title>
+    <style>
+      :root {
+        --md-sys-color-primary: #0d8f9f;
+        --md-sys-color-surface: #fbfdfd;
+        --md-sys-color-on-surface: #1a1c1c;
+        --md-sys-color-outline: #6f797a;
+      }
+      body {
+        margin: 0;
+        font-family: sans-serif;
+        background-color: var(--md-sys-color-surface);
+        color: var(--md-sys-color-on-surface);
+        line-height: 1.6;
+        padding: 40px 24px;
+      }
+      main {
+        max-width: 800px;
+        margin: 0 auto;
+      }
+      h1 {
+        border-bottom: 1px solid var(--md-sys-color-outline);
+        padding-bottom: 8px;
+      }
+      footer {
+        margin-top: 40px;
+        text-align: center;
+      }
+      a {
+        color: var(--md-sys-color-primary);
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>プライバシーポリシー</h1>
+      <p>
+        ShareGuard-Solo（以下「本拡張機能」）は、ユーザーのプライバシーを最優先に設計されています。本拡張機能の検出と警告は、すべてユーザーのブラウザの中で完結します。
+      </p>
+
+      <h2>1. データの収集と利用</h2>
+      <p>
+        本拡張機能は、Microsoft Loop
+        のページ上で、紛失リスクの判定に必要な信号（ページの保存場所の種類、共有の開始操作、ページ一覧のタイトルと種別など）だけを読み取ります。読み取った内容が外部に送信されたり、拡張機能側に台帳として蓄積されたりすることはありません。保存するのは、ユーザーの設定（移動先リスト、診断モードや棚卸しボタンの表示設定など）だけです。
+      </p>
+
+      <h2>2. 保存場所</h2>
+      <p>
+        設定はすべてブラウザのローカルストレージ（chrome.storage.local）に保存され、同期されることはありません。組織設定の取得に使う
+        Web Access Token
+        も、ローカルストレージにのみ保存されます。トークンは設定の書き出し（エクスポート）には含まれず、画面にも値が表示されることはありません。
+      </p>
+
+      <h2>3. 外部通信について</h2>
+      <p>
+        既定では、本拡張機能は外部と通信しません。唯一の例外は、ユーザーが任意で登録した組織設定
+        URL
+        からの設定ファイルの取得です。登録時にそのサイトへのアクセス許可を確認し、登録後は12時間ごとに再取得します。取得の際には、サインイン済みセッション（Cookie）と、設定していればその
+        URL
+        専用のトークンが、その取得先にのみ送られます。リダイレクトは追跡しないため、トークンが別の送信先へ渡ることはありません。アクセス解析（Google
+        Analytics
+        等）や広告ネットワーク、クラッシュレポート送信などのトラッキングは一切含まれていません。
+      </p>
+
+      <h2>4. 権限の利用について</h2>
+      <p>
+        本拡張機能は、Microsoft Loop
+        のドメインでのみ動作します。組織設定の取得先へのアクセス権限は、ユーザーが
+        URL
+        を登録するときに、その取得先についてだけ確認します。権限は上記の目的以外には使用されません。
+      </p>
+
+      <h2>5. 免責事項</h2>
+      <p>
+        本拡張機能の利用により生じたいかなる損害についても、開発者は一切の責任を負いません。自己責任でご利用ください。
+      </p>
+
+      <p>
+        お問い合わせは、<a
+          href="https://github.com/masanori-satake/ShareGuard-Solo/issues"
+          >GitHub リポジトリの Issue</a
+        >よりお願いいたします。
+      </p>
+
+      <hr />
+
+      <h1>Privacy Policy</h1>
+      <p>
+        ShareGuard-Solo (the "Extension") is designed with user privacy as its
+        top priority. All detection and warning happens entirely inside your
+        browser.
+      </p>
+
+      <h2>1. Data collection and use</h2>
+      <p>
+        On Microsoft Loop pages, the Extension reads only the signals it needs
+        to judge loss risk (the kind of storage a page lives in, the start of a
+        sharing action, and the titles and types in the page tree). Nothing it
+        reads is sent anywhere or accumulated in an extension-side ledger. The
+        only data stored is your own settings (the destination list, diagnostics
+        and inventory-button preferences, and the like).
+      </p>
+
+      <h2>2. Where data is stored</h2>
+      <p>
+        All settings are stored in the browser's local storage
+        (chrome.storage.local) and are never synced. A Web Access Token used to
+        fetch organisation settings is also kept only in local storage; it is
+        never included in a settings export, and its value is never shown on
+        screen.
+      </p>
+
+      <h2>3. Network access</h2>
+      <p>
+        By default, the Extension makes no network requests. The single
+        exception is fetching the settings file from an organisation-settings
+        URL you optionally register yourself. Access to that site is confirmed
+        when you register it, and the file is refetched every 12 hours. A fetch
+        sends your signed-in session (cookies) and, when you have set one, that
+        URL's access token — to that destination only. Redirects are never
+        followed, so a token can never travel to a different destination. There
+        is no tracking of any kind: no analytics (such as Google Analytics), no
+        advertising networks, and no crash reporting.
+      </p>
+
+      <h2>4. Permissions</h2>
+      <p>
+        The Extension runs only on Microsoft Loop domains. Access to an
+        organisation-settings destination is requested only for that
+        destination, when you register its URL. Permissions are used for no
+        purpose other than those described above.
+      </p>
+
+      <h2>5. Disclaimer</h2>
+      <p>
+        The developer accepts no liability for any damage arising from the use
+        of the Extension. Use it at your own risk.
+      </p>
+
+      <p>
+        For questions, please use the
+        <a href="https://github.com/masanori-satake/ShareGuard-Solo/issues"
+          >GitHub repository issues</a
+        >.
+      </p>
+    </main>
+    <footer>&copy; 2026 Masanori SATAKE</footer>
+  </body>
+</html>

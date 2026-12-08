@@ -1,0 +1,11 @@
+{
+  "appName": {
+    "message": "ShareGuard-Solo"
+  },
+  "appDesc": {
+    "message": "Warns when a shared Loop page or meeting note lives in a personal space, so it is not lost when its owner moves or leaves."
+  },
+  "actionTitle": {
+    "message": "Open ShareGuard-Solo settings"
+  }
+}

@@ -3,6 +3,16 @@
 All notable changes to ShareGuard-Solo are documented here.
 このプロジェクトの notable な変更はここに記録します。
 
+## [0.8.4] - 2026-12-08
+
+### English
+
+- Series-consistency fixes (audit item B3). The content script no longer matches `http://localhost/*`: that match dated from the initial skeleton, and the fixture pages load the app scripts themselves, so local verification keeps working without the extension injecting into every localhost page. There was never a `host_permissions` entry; the optional host permission stays, requested per destination only when an organisation-settings URL is registered. The manifest is now localised (`_locales/en` and `_locales/ja`, `default_locale: en`): name, description, and the action title come from `appName` / `appDesc` / `actionTitle`, the series-majority key names. The English description shrinks from 156 to 122 characters to fit the store's 132-character limit ("Warns when a shared Loop page or meeting note lives in a personal space, so it is not lost when its owner moves or leaves."), and a Japanese description (68 characters) joins it; neither carries a "Fully local" tagline, because the optional organisation-settings fetch is real network access and the wording must not claim otherwise. A privacy page (`projects/web/privacy.html`, the series' usual location, Japanese and English on one page) states the actual behaviour: detection is local, settings and the Web Access Token live only in `chrome.storage.local` (never synced, never exported), the only network access is the optional fetch from a user-registered settings URL (session cookies and that URL's token go to that destination only, redirects are never followed), and there is no tracking. New manifest tests pin the localisation, the 132-character limit, and the absence of localhost matches. The in-page and options UI remains Japanese-only for now; its string inventory was measured for a later i18n pass.
+
+### 日本語
+
+- シリーズ不統一の是正（監査 B3）。content script の matches から `http://localhost/*` を外した。この match は初期骨格の頃のもので、フィクスチャページはアプリのスクリプトを自前で読み込むため、拡張が localhost の全ページへ注入しなくてもローカル検証はそのまま動く。`host_permissions` は元々無く、任意 host permission は組織設定 URL の登録時に取得先ごとに確認する形のまま残した。manifest を i18n 化した（`_locales/en` と `_locales/ja`、`default_locale: en`）。名前・説明文・アクションタイトルはシリーズ多数派のキー名 `appName` / `appDesc` / `actionTitle` から引く。英語の説明文はストアの132字上限に収めるため156字から122字へ短縮し（"Warns when a shared Loop page or meeting note lives in a personal space, so it is not lost when its owner moves or leaves."）、日本語の説明文（68字）も追加した。どちらにも「完全ローカル／Fully local」型の文言は付けていない。組織設定 URL の任意取得は実在する外部通信であり、それが無いかのような言い方はしないためである。プライバシーページ（`projects/web/privacy.html`。シリーズの定位置に、日英を1ページに併記）を追加し、実態を明記した。検出はローカル完結、設定と Web Access Token は `chrome.storage.local` にのみ保存（同期なし、書き出し対象外）、外部通信はユーザーが任意で登録した設定 URL からの取得だけで、セッション Cookie とその URL 専用トークンはその取得先にのみ送られ、リダイレクトは追跡しない。トラッキングは無い。manifest のテストを新設し、i18n 化・132字上限・localhost match の不在を固定した。ページ内 UI と設定画面は当面日本語のままで、文字列の棚卸しは後日の i18n 化に向けて計測済みである。
+
 ## [0.8.3] - 2026-12-08
 
 ### English
