@@ -20,6 +20,13 @@
   var INVENTORY_ID = "shareguard-inventory";
   var INVENTORY_BUTTON_ID = "shareguard-inventory-button";
 
+  // Display copy comes from ShareGuardI18n (i18n.js loads first in
+  // the manifest and the fixtures), same as core.js.
+  function t(key, subs) {
+    var i18n = global.ShareGuardI18n;
+    return i18n && typeof i18n.t === "function" ? i18n.t(key, subs) : "";
+  }
+
   function el(doc, tag, text) {
     var node = doc.createElement(tag);
     if (text != null) node.textContent = text;
@@ -32,7 +39,7 @@
   }
 
   // verdict.action === "banner". Returns the banner element.
-  // onMove opens the guided copy panel; "後で" dismisses the banner.
+  // onMove opens the guided copy panel; the Later button dismisses it.
   // The message may carry a "\n": the remedy sentence is its own
   // block line under the risk fact, so it starts on a fresh line at
   // normal widths instead of trailing a wrapped paragraph (user
@@ -69,7 +76,7 @@
 
     // The panel is guidance, not the operation itself, and Loop has
     // no move operation to name: the button says what it opens.
-    var moveBtn = el(doc, "button", "コピーの手順");
+    var moveBtn = el(doc, "button", t("uiCopyProcedure"));
     moveBtn.type = "button";
     moveBtn.style.cssText =
       "background:#d97706;color:#fff;border:0;border-radius:6px;" +
@@ -78,7 +85,7 @@
       if (typeof onMove === "function") onMove(verdict);
     });
 
-    var laterBtn = el(doc, "button", "後で");
+    var laterBtn = el(doc, "button", t("uiLater"));
     laterBtn.type = "button";
     laterBtn.style.cssText =
       "background:transparent;color:inherit;border:1px solid #d97706;" +
@@ -114,11 +121,13 @@
   function moveDestinationLabel(destination) {
     var layer =
       destination.layer === "org"
-        ? "組織設定"
+        ? t("uiDestinationOrg")
         : destination.layer === "personal"
-          ? "個人の追加"
+          ? t("uiDestinationPersonal")
           : null;
-    return layer ? destination.name + "（" + layer + "）" : destination.name;
+    return layer
+      ? t("uiDestinationWithLayer", [destination.name, layer])
+      : destination.name;
   }
 
   // Guided copy panel: destination choice, the procedure for that
@@ -166,7 +175,7 @@
       "display:flex;gap:12px;align-items:center;margin-bottom:8px;";
     var title = el(doc, "strong", model.guide.title);
     title.style.cssText = "flex:1;font-size:14px;";
-    var closeBtn = el(doc, "button", "閉じる");
+    var closeBtn = el(doc, "button", t("uiClose"));
     closeBtn.type = "button";
     closeBtn.style.cssText =
       "background:transparent;color:inherit;border:1px solid #d97706;" +
@@ -180,7 +189,7 @@
     panel.appendChild(head);
 
     if (destinations.length > 0) {
-      var destinationLabel = el(doc, "label", "移動先");
+      var destinationLabel = el(doc, "label", t("uiDestinationLabel"));
       destinationLabel.htmlFor = MOVE_ID + "-destination";
       destinationLabel.style.cssText =
         "display:block;font-weight:600;margin-bottom:4px;";
@@ -225,7 +234,7 @@
         "padding:8px 10px;margin-bottom:8px;";
       panel.appendChild(emptyNote);
       if (model.canOpenOptions) {
-        var optionsBtn = el(doc, "button", "設定画面を開く");
+        var optionsBtn = el(doc, "button", t("uiOpenOptions"));
         optionsBtn.type = "button";
         optionsBtn.style.cssText =
           "background:#d97706;color:#fff;border:0;border-radius:6px;" +
@@ -249,7 +258,7 @@
       if (guide.destination && guide.destination.url) {
         var destinationLinkRow = el(doc, "div");
         destinationLinkRow.style.cssText = "margin:8px 0 4px;";
-        var destinationLink = el(doc, "a", "移動先を開く");
+        var destinationLink = el(doc, "a", t("uiOpenDestination"));
         destinationLink.href = guide.destination.url;
         destinationLink.target = "_blank";
         destinationLink.rel = "noopener noreferrer";
@@ -270,7 +279,7 @@
         body.appendChild(caution);
       }
 
-      var stepsTitle = el(doc, "strong", "手順");
+      var stepsTitle = el(doc, "strong", t("uiSteps"));
       stepsTitle.style.cssText = "display:block;margin-top:10px;";
       body.appendChild(stepsTitle);
 
@@ -283,15 +292,15 @@
       });
       body.appendChild(steps);
 
-      var stampTitle = el(doc, "strong", "元ページの刻印");
+      var stampTitle = el(doc, "strong", t("uiStampHeading"));
       stampTitle.style.cssText = "display:block;margin-top:10px;";
       body.appendChild(stampTitle);
 
-      var titleMark = el(doc, "div", "タイトル先頭の印: " + guide.titleMark);
+      var titleMark = el(doc, "div", t("uiTitleMark", [guide.titleMark]));
       titleMark.style.cssText = "margin:4px 0;";
       body.appendChild(titleMark);
 
-      var stampLabel = el(doc, "label", "冒頭に入れる刻印文");
+      var stampLabel = el(doc, "label", t("uiStampLabel"));
       stampLabel.htmlFor = MOVE_ID + "-stamp";
       stampLabel.style.cssText = "display:block;margin-bottom:4px;";
       body.appendChild(stampLabel);
@@ -316,12 +325,12 @@
       stampRow.style.cssText =
         "display:flex;flex-wrap:wrap;gap:8px;align-items:center;" +
         "margin-top:6px;";
-      var insertBtn = el(doc, "button", "ページの先頭に挿入");
+      var insertBtn = el(doc, "button", t("uiInsertStamp"));
       insertBtn.type = "button";
       insertBtn.style.cssText =
         "background:#d97706;color:#fff;border:0;border-radius:6px;" +
         "padding:6px 12px;cursor:pointer;font:inherit;white-space:nowrap;";
-      var copyBtn = el(doc, "button", "刻印文をコピー");
+      var copyBtn = el(doc, "button", t("uiCopyStamp"));
       copyBtn.type = "button";
       copyBtn.style.cssText =
         "background:transparent;color:inherit;border:1px solid #d97706;" +
@@ -332,28 +341,24 @@
       stampStatus.style.cssText = "color:#475569;flex:1 1 160px;min-width:0;";
       insertBtn.addEventListener("click", function () {
         if (typeof callbacks.onInsertStamp !== "function") {
-          stampStatus.textContent =
-            "挿入できませんでした。刻印文をコピーして、ページの先頭に貼ってください。";
+          stampStatus.textContent = t("stampInsertFailed");
           return;
         }
         insertBtn.disabled = true;
-        stampStatus.textContent = "挿入しています…";
+        stampStatus.textContent = t("stampInserting");
         callbacks.onInsertStamp(
           stamp.value,
           guide.stampDetectionText || guide.stampText,
           function (result) {
             insertBtn.disabled = false;
             if (result === "inserted") {
-              stampStatus.textContent =
-                "ページの先頭に挿入しました。リンク部分をコピー先ページのリンクに差し替えてください。";
+              stampStatus.textContent = t("stampInserted");
             } else if (result === "already") {
-              stampStatus.textContent =
-                "刻印文はすでにページの先頭に入っています。二重には入れませんでした。";
+              stampStatus.textContent = t("stampAlreadyPresent");
             } else if (result === "empty") {
-              stampStatus.textContent = "刻印文が空です。";
+              stampStatus.textContent = t("stampEmpty");
             } else {
-              stampStatus.textContent =
-                "挿入を確認できませんでした。ページの先頭を確認し、入っていなければ刻印文をコピーして貼ってください。";
+              stampStatus.textContent = t("stampInsertUnconfirmed");
             }
           },
         );
@@ -361,8 +366,8 @@
       copyBtn.addEventListener("click", function () {
         copyStampText(doc, stamp, function (ok) {
           stampStatus.textContent = ok
-            ? "コピーしました。"
-            : "コピーできませんでした。刻印文を選択してコピーしてください。";
+            ? t("stampCopied")
+            : t("stampCopyFailed");
         });
       });
       stampRow.appendChild(insertBtn);
@@ -377,7 +382,7 @@
       if (guide.guidelineUrl) {
         var guidelineRow = el(doc, "div");
         guidelineRow.style.cssText = "margin-top:10px;";
-        var guidelineLink = el(doc, "a", "ガイドラインを開く");
+        var guidelineLink = el(doc, "a", t("uiGuidelineLink"));
         guidelineLink.href = guide.guidelineUrl;
         guidelineLink.target = "_blank";
         guidelineLink.rel = "noopener noreferrer";
@@ -431,7 +436,7 @@
   // time (content.js owns that wiring).
   function showInventoryButton(doc, onOpen) {
     removeById(doc, INVENTORY_BUTTON_ID);
-    var btn = el(doc, "button", "棚卸し");
+    var btn = el(doc, "button", t("invButton"));
     btn.id = INVENTORY_BUTTON_ID;
     btn.type = "button";
     btn.style.cssText =
@@ -450,8 +455,8 @@
 
   function inventoryTypeLabel(type) {
     if (type === "copilot") return "Copilot Page";
-    if (type === "page") return "通常ページ";
-    return "その他";
+    if (type === "page") return t("invTypePage");
+    return t("invTypeOther");
   }
 
   // Inventory panel (S4): the pages sitting in the personal space, as
@@ -465,7 +470,7 @@
     var panel = el(doc, "div");
     panel.id = INVENTORY_ID;
     panel.setAttribute("role", "dialog");
-    panel.setAttribute("aria-label", "棚卸し");
+    panel.setAttribute("aria-label", t("invButton"));
     panel.style.cssText =
       "position:fixed;top:56px;left:16px;z-index:" +
       Z +
@@ -479,13 +484,9 @@
     var head = el(doc, "div");
     head.style.cssText =
       "display:flex;gap:12px;align-items:center;margin-bottom:6px;flex:none;";
-    var title = el(
-      doc,
-      "strong",
-      "個人の場所にあるページ " + summary.total + "件",
-    );
+    var title = el(doc, "strong", t("invTitle", [String(summary.total)]));
     title.style.cssText = "flex:1;font-size:14px;";
-    var closeBtn = el(doc, "button", "閉じる");
+    var closeBtn = el(doc, "button", t("uiClose"));
     closeBtn.type = "button";
     closeBtn.style.cssText =
       "background:transparent;color:inherit;border:1px solid #d97706;" +
@@ -501,13 +502,11 @@
     var counts = el(
       doc,
       "div",
-      (summary.partial ? "表示中の内訳：通常ページ " : "通常ページ ") +
-        summary.counts.page +
-        "件 / Copilot Page " +
-        summary.counts.copilot +
-        "件 / その他 " +
-        summary.counts.other +
-        "件",
+      t(summary.partial ? "invCountsPartial" : "invCounts", [
+        String(summary.counts.page),
+        String(summary.counts.copilot),
+        String(summary.counts.other),
+      ]),
     );
     counts.style.cssText = "margin-bottom:4px;flex:none;";
     panel.appendChild(counts);
@@ -516,11 +515,7 @@
       var partial = el(
         doc,
         "div",
-        "表示中の " +
-          summary.rendered +
-          "件 / 全 " +
-          summary.total +
-          "件（スクロールで読み込まれる分は未取得）",
+        t("invPartial", [String(summary.rendered), String(summary.total)]),
       );
       partial.style.cssText = "margin-bottom:4px;color:#92400e;flex:none;";
       panel.appendChild(partial);

@@ -511,6 +511,7 @@ test("My workspace page on a work tenant -> personal, shared unknown", () => {
 
 test("core integration: meeting notes -> banner on open", () => {
   const full = loadScripts([
+    "../projects/app/i18n.js",
     "../projects/app/core.js",
     "../projects/app/adapters/loop.js",
   ]);
@@ -531,6 +532,7 @@ test("core integration: member count alone never claims sharing", () => {
   // shared=true. Workplace probing proved page sharing never raises
   // that button, so the count is not sharing evidence.
   const full = loadScripts([
+    "../projects/app/i18n.js",
     "../projects/app/core.js",
     "../projects/app/adapters/loop.js",
   ]);
@@ -551,6 +553,7 @@ test("core integration: member count alone never claims sharing", () => {
 
 test("core integration: share moment on a My workspace page -> banner", () => {
   const full = loadScripts([
+    "../projects/app/i18n.js",
     "../projects/app/core.js",
     "../projects/app/adapters/loop.js",
   ]);
@@ -574,6 +577,7 @@ test("core integration: share moment on a My workspace page -> banner", () => {
 
 test("core integration: workspace page, link-shared only -> silence", () => {
   const full = loadScripts([
+    "../projects/app/i18n.js",
     "../projects/app/core.js",
     "../projects/app/adapters/loop.js",
   ]);
@@ -594,6 +598,7 @@ test("core integration: workspace page, link-shared only -> silence", () => {
 
 test("core integration: owner-only workspace page -> silence", () => {
   const full = loadScripts([
+    "../projects/app/i18n.js",
     "../projects/app/core.js",
     "../projects/app/adapters/loop.js",
   ]);
@@ -657,6 +662,7 @@ test("readInventory without a page tree is empty, never throws", () => {
 
 test("core integration: partial tree stays honestly partial", () => {
   const full = loadScripts([
+    "../projects/app/i18n.js",
     "../projects/app/core.js",
     "../projects/app/adapters/loop.js",
   ]);
@@ -677,4 +683,36 @@ test("core integration: partial tree stays honestly partial", () => {
   assert.equal(summary.partial, true);
   assert.equal(summary.counts.page, 1);
   assert.equal(summary.counts.copilot, 1);
+});
+
+test("shared-locations flyout heading matches in Japanese and English", () => {
+  function flyoutDoc(headingText) {
+    const items = [
+      { textContent: "Team workspace", getAttribute: () => null },
+      { textContent: "Project X", getAttribute: () => null },
+    ];
+    const heading = {
+      textContent: headingText,
+      getAttribute: () => null,
+      parentNode: {
+        querySelectorAll: () => items,
+        parentNode: null,
+      },
+    };
+    return stubDoc({
+      url: pageUrl(WORKSPACE_PAGE),
+      buttons: [btn("3 members"), btn("Share")],
+      headings: [heading],
+    });
+  }
+  for (const heading of ["次の場所に共有", "Shared in", "Shared locations"]) {
+    const { raw } = loop.readSignals(flyoutDoc(heading));
+    assert.deepEqual(JSON.parse(JSON.stringify(raw.sharedLocations)), [
+      "Team workspace",
+      "Project X",
+    ]);
+  }
+  // A near-miss heading is not the flyout: no signal, not a guess.
+  const { raw } = loop.readSignals(flyoutDoc("Shared"));
+  assert.equal(raw.sharedLocations, null);
 });

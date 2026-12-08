@@ -1,9 +1,12 @@
-// Tests for the i18n helper (projects/app/i18n.js) and the options-page
-// string inventory: en/ja message tables must stay in lockstep, every
-// key referenced from options.html / options.js must exist in both, the
-// Japanese fallback dictionary inside i18n.js must mirror
-// _locales/ja/messages.json exactly, and no Japanese may remain in
-// options.js or in the English messages.
+// Tests for the i18n helper (projects/app/i18n.js) and the string
+// inventory of both UI surfaces (options page and content scripts):
+// en/ja message tables must stay in lockstep, every key referenced
+// from options.html / options.js / core.js / ui.js must exist in
+// both with no orphans, the Japanese fallback dictionary inside
+// i18n.js must mirror _locales/ja/messages.json exactly, and no
+// Japanese display copy may remain in the app scripts (detection
+// labels matching Loop's own screen are the one exception) or in
+// the English messages.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -194,4 +197,144 @@ test("i18n.js loads before the other app scripts", () => {
     (m) => m[1],
   );
   assert.deepEqual(scripts, ["i18n.js", "settings.js", "options.js"]);
+});
+
+// --- content-script side (banner / guide / stamp / inventory / UI) ---
+
+const contentFiles = {
+  core: read("../projects/app/core.js"),
+  ui: read("../projects/app/ui.js"),
+  content: read("../projects/app/content.js"),
+  settings: read("../projects/app/settings.js"),
+  background: read("../projects/app/background.js"),
+  loop: read("../projects/app/adapters/loop.js"),
+};
+const CONTENT_PREFIX = /^(banner|guide|stamp|inv|ui)[A-Z]/;
+
+test("content-script keys all exist in both locales, with no orphans", () => {
+  const referenced = new Set();
+  for (const source of [contentFiles.core, contentFiles.ui]) {
+    for (const m of source.matchAll(
+      /"((?:banner|guide|stamp|inv|ui)[A-Za-z0-9]+)"/g,
+    )) {
+      referenced.add(m[1]);
+    }
+  }
+  assert.ok(referenced.size > 0);
+  for (const key of referenced) {
+    assert.ok(locales.en[key], `en missing ${key}`);
+    assert.ok(locales.ja[key], `ja missing ${key}`);
+  }
+  for (const key of Object.keys(locales.en)) {
+    if (CONTENT_PREFIX.test(key)) {
+      assert.ok(referenced.has(key), `${key} is defined but never used`);
+    }
+  }
+});
+
+test("no Japanese display copy remains in the content scripts", () => {
+  // ui.js is display-only: no Japanese at all.
+  assert.ok(!JAPANESE.test(contentFiles.ui));
+  // The other files keep Japanese only where it matches Loop's own
+  // screen (detection labels, the stamp-date pattern) or in comments
+  // quoting those labels. Any other Japanese line is display copy
+  // that escaped the dictionaries.
+  const detection =
+    /共有|ワークスペースに追加します|次の場所に共有|人のメンバー|メンバー|に接続しました|タイトル|検索|ページ|\\d\{4\}/;
+  for (const [name, source] of Object.entries(contentFiles)) {
+    for (const line of source.split("\n")) {
+      if (!JAPANESE.test(line)) continue;
+      const trimmed = line.trim();
+      if (trimmed.startsWith("//")) continue;
+      assert.ok(
+        detection.test(line),
+        `${name}: Japanese outside detection labels: ${trimmed}`,
+      );
+    }
+  }
+});
+
+test("core copy renders in English with no Japanese left", () => {
+  // A chrome.i18n stub serving the English dictionary, substituting
+  // $name$ placeholders the way Chrome does.
+  const ctx = vm.createContext({
+    chrome: {
+      i18n: {
+        getMessage(key, subs) {
+          const entry = locales.en[key];
+          if (!entry) return "";
+          let message = entry.message;
+          for (const [name, ph] of Object.entries(entry.placeholders || {})) {
+            const index = Number(ph.content.slice(1)) - 1;
+            message = message.split(`$${name}$`).join(subs?.[index] ?? "");
+          }
+          return message;
+        },
+        getUILanguage: () => "en",
+      },
+    },
+  });
+  for (const file of ["../projects/app/i18n.js", "../projects/app/core.js"]) {
+    vm.runInContext(read(file), ctx);
+  }
+  const core = ctx.ShareGuardCore;
+  const destination = {
+    id: "team-ws",
+    name: "Project shared workspace",
+    url: "https://loop.cloud.microsoft/example-workspace",
+    layer: "org",
+  };
+  const texts = [
+    core.decide({
+      surface: "loop-page",
+      storage: "personal",
+      shared: true,
+      owner: "unknown",
+    }).message,
+    core.decide({
+      surface: "meeting-note",
+      storage: "personal",
+      shared: true,
+      owner: "other",
+      ownerName: "Tanaka",
+    }).message,
+    core.decideShareMoment({
+      surface: "loop-page",
+      storage: "personal",
+      shared: "unknown",
+      owner: "unknown",
+    }).message,
+  ];
+  for (const surface of ["loop-page", "meeting-note"]) {
+    for (const dest of [destination, null]) {
+      const guide = core.buildMoveGuide({
+        surface,
+        destination: dest,
+        date: "2026-12-08",
+      });
+      texts.push(
+        guide.title,
+        guide.intro,
+        ...(guide.caution ? [guide.caution] : []),
+        ...(guide.destinationNote ? [guide.destinationNote] : []),
+        guide.titleMark,
+        guide.stampText,
+        guide.stampNote,
+        ...guide.steps,
+      );
+    }
+  }
+  const summary = core.summarizeInventory([{ title: null, type: "page" }], 1);
+  texts.push(summary.note, summary.items[0].title);
+  for (const text of texts) {
+    assert.ok(text, "empty English copy");
+    assert.ok(!JAPANESE.test(text), `Japanese left in: ${text}`);
+  }
+  const joined = texts.join("\n");
+  assert.match(joined, /risk of loss/);
+  assert.match(joined, /Copy to workspace/);
+  assert.match(joined, /\[Copied\]/);
+  assert.match(joined, /not the master copy/);
+  // Copy-based wording throughout: no move operation is promised.
+  assert.doesNotMatch(joined, /\bmove[sd]?\b/i);
 });
