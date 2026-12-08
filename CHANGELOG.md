@@ -3,6 +3,16 @@
 All notable changes to ShareGuard-Solo are documented here.
 このプロジェクトの notable な変更はここに記録します。
 
+## [0.8.3] - 2026-12-08
+
+### English
+
+- README badges now follow the series standard set (Version / License / Privacy: 100% Local); the extra Manifest V3 badge was removed. There is no store badge yet, so none was added. The manifest description was left unchanged: it already exceeds Chrome's 132-character short-description limit, and an unqualified "Fully local" would hide the one network access the extension can make — fetching the organisation settings file from a URL the user registered (see Privacy). No functional change.
+
+### 日本語
+
+- READMEのバッヂをシリーズ標準セット（Version / License / Privacy: 100% Local）に揃え、余分な Manifest V3 バッヂを削除しました。ストアバッヂはまだ無いため追加していません。manifest の説明文は変更していません。既に Chrome の短い説明の上限132字を超えているうえ、無条件の「Fully local」は、拡張が行いうる唯一のネットワークアクセス（利用者が登録したURLからの組織設定ファイル取得。Privacy参照）を隠してしまうためです。機能の変更はありません。
+
 ## [0.8.2] - 2026-12-08
 
 ### English
