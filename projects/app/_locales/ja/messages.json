@@ -7,5 +7,403 @@
   },
   "actionTitle": {
     "message": "ShareGuard-Solo の設定を開く"
+  },
+  "optTitle": {
+    "message": "ShareGuard-Solo 設定"
+  },
+  "optDiagHeading": {
+    "message": "診断モード"
+  },
+  "optDiagLabel": {
+    "message": "診断モード（ページ上に検出結果と信号の生値を表示する）"
+  },
+  "optDiagNote": {
+    "message": "診断モードは、実機で「何をどう検出したか」をスクリーンショットで持ち帰るためのものです。通常はオフにしてください。"
+  },
+  "optInventoryHeading": {
+    "message": "棚卸し"
+  },
+  "optInventoryLabel": {
+    "message": "「棚卸し」ボタンを表示する（個人の場所にあるページの一覧）"
+  },
+  "optInventoryNote": {
+    "message": "マイ ワークスペースや Copilot Page など、個人側に置かれたページで、ページ一覧が読めるときに左下へ表示します。一覧は画面で見える情報だけから作り、保存はしません。各ページが共有中かどうかは画面からは判定できません。"
+  },
+  "optOrgHeading": {
+    "message": "組織設定の配布"
+  },
+  "optOrgNote": {
+    "message": "組織の設定（推奨のコピー先リスト、刻印文言、ガイドラインへのリンクなど）を、ファイルまたは URL から取り込みます。取り込んだ設定は検証してから適用します（未知の項目は捨て、URL は https のものだけを使います）。組織設定がある項目は、個人の設定より組織設定が優先します。"
+  },
+  "optOrgLoading": {
+    "message": "読み込み中…"
+  },
+  "optImportLabel": {
+    "message": "ファイルから読み込む（JSON）"
+  },
+  "optExportButton": {
+    "message": "現在の組織設定をファイルに書き出す"
+  },
+  "optExportNote": {
+    "message": "書き出しにトークンは含まれません。組織設定が未適用のときは空の設定を書き出します。"
+  },
+  "optUrlLabel": {
+    "message": "URL から取得（組織が公開している設定 JSON の URL）"
+  },
+  "optUrlSaveButton": {
+    "message": "URL を登録して今すぐ取得"
+  },
+  "optUrlRefetchButton": {
+    "message": "今すぐ再取得"
+  },
+  "optUrlNote": {
+    "message": "登録時に、そのサイトへのアクセス許可を確認します。登録後は12時間ごとに自動で再取得し、失敗したときは前回の設定を保持して、上の状態欄にその旨を表示します。ブラウザでそのサイトにサインイン済みなら、そのセッションで取得します。"
+  },
+  "optTokenHeading": {
+    "message": "Web Access Token（認証が要る取得先用）"
+  },
+  "optTokenStatusLabel": {
+    "message": "状態:"
+  },
+  "optTokenUnset": {
+    "message": "未設定"
+  },
+  "optTokenNote": {
+    "message": "サインインのセッションでは取得できない置き場（Git サーバの raw / API エンドポイントなど）向けに、その URL 専用のトークンを Authorization ヘッダーで送ります。トークンはこの端末内にだけ保存し、同期も書き出しもしません。送り先は登録した URL のオリジンに限り、リダイレクト先へは送りません。読み取り専用スコープのトークンで足ります。"
+  },
+  "optTokenModeLabel": {
+    "message": "ヘッダー形式"
+  },
+  "optTokenModeBearer": {
+    "message": "Bearer（Authorization: Bearer トークン）"
+  },
+  "optTokenModeTemplate": {
+    "message": "テンプレート（{token} を置換）"
+  },
+  "optTokenTemplateLabel": {
+    "message": "テンプレート（形式がテンプレートのとき）"
+  },
+  "optTokenTemplatePlaceholder": {
+    "message": "例: Token {token}"
+  },
+  "optTokenValueLabel": {
+    "message": "トークン"
+  },
+  "optTokenValuePlaceholder": {
+    "message": "設定済みのときは空欄のままで変更されません"
+  },
+  "optTokenSaveButton": {
+    "message": "トークンを保存"
+  },
+  "optTokenClearButton": {
+    "message": "トークンを削除"
+  },
+  "optDestHeading": {
+    "message": "コピー先リスト"
+  },
+  "optDestNote": {
+    "message": "バナーから共有ワークスペースにコピーするときの候補です。標準（組織設定）の項目は編集できませんが、関係のないものは非表示にできます（再取得しても非表示は維持されます）。自分の会議体・プロジェクトの格納先は個人の追加として足せます。"
+  },
+  "optDestOrgHeading": {
+    "message": "標準（組織設定）"
+  },
+  "optDestPersonalHeading": {
+    "message": "個人の追加"
+  },
+  "optDestNameLabel": {
+    "message": "名前"
+  },
+  "optDestNamePlaceholder": {
+    "message": "例: プロジェクトA 共有ワークスペース"
+  },
+  "optDestUrlLabel": {
+    "message": "URL（https）"
+  },
+  "optDestAddButton": {
+    "message": "コピー先を追加"
+  },
+  "optDraftHeading": {
+    "message": "配布用設定を作る（管理者向け）"
+  },
+  "optDraftNote": {
+    "message": "組織設定の JSON を手書きせずに作るための画面です。ここで作ったファイルを、メンバーの端末で上の「ファイルから読み込む」から取り込むか、URL で配布します。下書きはこの端末に自動で保存されます。コピー先の id は自動で付けます。配布済みのファイルを読み込んで編集を続けると id が維持され、メンバー側の「非表示」の設定が引き継がれます。検証は取り込み側と共通で、ここで作れたファイルはそのまま取り込めます。"
+  },
+  "optDraftDestHeading": {
+    "message": "コピー先"
+  },
+  "optDraftDestAddButton": {
+    "message": "コピー先の行を追加"
+  },
+  "optDraftStampLabel": {
+    "message": "刻印文言（コピー元に残す注意書き）"
+  },
+  "optDraftStampNoteIntro": {
+    "message": "空欄なら既定文を使います。使える差し込み: "
+  },
+  "optStampVarDate": {
+    "message": "（日付）、"
+  },
+  "optStampVarTitle": {
+    "message": "（ページ名）、"
+  },
+  "optStampVarDestinationName": {
+    "message": "（コピー先名）、"
+  },
+  "optStampVarDestinationUrl": {
+    "message": "（コピー先 URL）、"
+  },
+  "optStampVarSourceUrl": {
+    "message": "（元ページのリンク）、"
+  },
+  "optStampVarLink": {
+    "message": "（コピー先ページのリンクを貼る場所）。"
+  },
+  "optDraftGuidelineLabel": {
+    "message": "ガイドラインの URL（https）"
+  },
+  "optDraftSurfacesLabel": {
+    "message": "対象画面:"
+  },
+  "optDraftSurfacesNote": {
+    "message": "全部オンのときは項目ごと省略します。"
+  },
+  "optDraftStrengthLabel": {
+    "message": "バナーの強さ"
+  },
+  "optDraftStrengthStandard": {
+    "message": "標準"
+  },
+  "optDraftStrengthQuiet": {
+    "message": "控えめ"
+  },
+  "optDraftDownloadButton": {
+    "message": "JSON をダウンロード"
+  },
+  "optDraftApplyButton": {
+    "message": "この内容を自分の組織設定として取り込む"
+  },
+  "optDraftClearButton": {
+    "message": "下書きを消す"
+  },
+  "optDraftImportLabel": {
+    "message": "配布済みのファイルから読み込んで編集を続ける（JSON）"
+  },
+  "optDraftNamePlaceholder": {
+    "message": "名前（例: プロジェクトA 共有ワークスペース）"
+  },
+  "optDeleteButton": {
+    "message": "削除"
+  },
+  "optDraftRowsHint": {
+    "message": "（下書きの $rows$ 行目を確認してください）",
+    "placeholders": {
+      "rows": {
+        "content": "$1"
+      }
+    }
+  },
+  "optDraftInvalid": {
+    "message": "使えない項目があるため、まだ出力できません: $items$（コピー先は名前と https の URL が必要です）$hint$",
+    "placeholders": {
+      "items": {
+        "content": "$1"
+      },
+      "hint": {
+        "content": "$2"
+      }
+    }
+  },
+  "optNone": {
+    "message": "なし"
+  },
+  "optOrgNotApplied": {
+    "message": "組織設定は未適用です。ファイルの読み込みか URL の登録をすると適用されます。"
+  },
+  "optOrgSourceUrl": {
+    "message": "取得元: URL $url$",
+    "placeholders": {
+      "url": {
+        "content": "$1"
+      }
+    }
+  },
+  "optOrgSourceFile": {
+    "message": "取得元: ファイル $name$",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "optOrgSourceFileUnnamed": {
+    "message": "(名前なし)"
+  },
+  "optOrgSourceUnknown": {
+    "message": "取得元: 不明"
+  },
+  "optOrgFetchedAt": {
+    "message": "最終取得: $time$",
+    "placeholders": {
+      "time": {
+        "content": "$1"
+      }
+    }
+  },
+  "optOrgAppliedDest": {
+    "message": "適用中の内容: コピー先 $count$ 件",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "optOrgAppliedNone": {
+    "message": "適用中の内容: まだありません（初回の取得が成功していません）"
+  },
+  "optOrgRefetchFailedKept": {
+    "message": "直近の再取得で失敗しました（前回の設定を保持しています）: $error$ / 試行 $time$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      },
+      "time": {
+        "content": "$2"
+      }
+    }
+  },
+  "optOrgFetchFailed": {
+    "message": "直近の取得で失敗しました: $error$ / 試行 $time$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      },
+      "time": {
+        "content": "$2"
+      }
+    }
+  },
+  "optTokenSetForUrl": {
+    "message": "設定済み（登録中の URL 用）"
+  },
+  "optTokenSetForOtherUrl": {
+    "message": "設定済み（別の URL 用。現在の URL には使われません）"
+  },
+  "optTokenSet": {
+    "message": "設定済み"
+  },
+  "optOrgDestEmpty": {
+    "message": "（組織設定のコピー先はありません）"
+  },
+  "optDestHideLabel": {
+    "message": "（非表示）"
+  },
+  "optPersonalDestEmpty": {
+    "message": "（個人の追加はありません）"
+  },
+  "optImportInvalidJson": {
+    "message": "JSON として読めませんでした。"
+  },
+  "optImportInvalidFormat": {
+    "message": "設定ファイルの形式が正しくありません。"
+  },
+  "optImportApplied": {
+    "message": "適用しました。"
+  },
+  "optImportAppliedDropped": {
+    "message": " 使えない項目 $count$ 件を除きました（$items$）。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "items": {
+        "content": "$2"
+      }
+    }
+  },
+  "optImportReadFailed": {
+    "message": "ファイルを読めませんでした。"
+  },
+  "optUrlHttpsRequired": {
+    "message": "https の URL を入力してください。"
+  },
+  "optUrlPermissionDenied": {
+    "message": "アクセス許可が得られなかったため、登録できませんでした。"
+  },
+  "optUrlFetchedApplied": {
+    "message": "取得して適用しました。"
+  },
+  "optUrlRegisteredFetchFailed": {
+    "message": "登録しましたが取得に失敗しました: $error$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "optUrlRefetchedApplied": {
+    "message": "再取得して適用しました。"
+  },
+  "optUrlNotRegistered": {
+    "message": "URL が登録されていません。"
+  },
+  "optUrlRefetchFailed": {
+    "message": "再取得に失敗しました: $error$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "optTokenRegisterUrlFirst": {
+    "message": "先に URL を登録してください。"
+  },
+  "optTokenEnterRequired": {
+    "message": "トークンを入力してください。"
+  },
+  "optTokenHeaderFailed": {
+    "message": "ヘッダーを組み立てられません: $error$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "optTokenSaved": {
+    "message": "保存しました。"
+  },
+  "optTokenDeleted": {
+    "message": "削除しました。"
+  },
+  "optDestAddFailed": {
+    "message": "追加できませんでした。名前と https の URL を確認してください。"
+  },
+  "optDraftDownloaded": {
+    "message": "shareguard-settings.json をダウンロードしました。"
+  },
+  "optDraftAppliedFileName": {
+    "message": "shareguard-settings.json（作成モード）"
+  },
+  "optDraftApplied": {
+    "message": "この端末の組織設定として取り込みました。上の状態欄で確認できます。"
+  },
+  "optDraftCleared": {
+    "message": "下書きを消しました。"
+  },
+  "optDraftImported": {
+    "message": "読み込みました。id は元のファイルのまま維持されます。"
+  },
+  "optDraftImportedDropped": {
+    "message": " 使えない項目 $count$ 件は読み込まれませんでした（$items$）。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "items": {
+        "content": "$2"
+      }
+    }
+  },
+  "optListSeparator": {
+    "message": "、"
   }
 }

@@ -7,5 +7,403 @@
   },
   "actionTitle": {
     "message": "Open ShareGuard-Solo settings"
+  },
+  "optTitle": {
+    "message": "ShareGuard-Solo Settings"
+  },
+  "optDiagHeading": {
+    "message": "Diagnostics"
+  },
+  "optDiagLabel": {
+    "message": "Diagnostics mode (show detection results and raw signal values on the page)"
+  },
+  "optDiagNote": {
+    "message": "Diagnostics mode is for bringing back, in a screenshot from a real device, what was detected and how. Leave it off normally."
+  },
+  "optInventoryHeading": {
+    "message": "Inventory"
+  },
+  "optInventoryLabel": {
+    "message": "Show the “Inventory” button (a list of pages in personal spaces)"
+  },
+  "optInventoryNote": {
+    "message": "Shown at the bottom left on pages stored on the personal side, such as My workspace and Copilot Pages, when the page list can be read. The list is built only from what is visible on screen and is not saved. Whether each page is shared cannot be determined from the screen."
+  },
+  "optOrgHeading": {
+    "message": "Organisation settings distribution"
+  },
+  "optOrgNote": {
+    "message": "Import your organisation's settings (the recommended copy destinations, the stamp wording, a link to the guidelines, and so on) from a file or a URL. Imported settings are validated before they are applied (unknown items are dropped, and only https URLs are used). Where organisation settings exist, they take precedence over personal settings."
+  },
+  "optOrgLoading": {
+    "message": "Loading…"
+  },
+  "optImportLabel": {
+    "message": "Load from file (JSON)"
+  },
+  "optExportButton": {
+    "message": "Export the current organisation settings to a file"
+  },
+  "optExportNote": {
+    "message": "The export does not include the token. If no organisation settings are applied, empty settings are exported."
+  },
+  "optUrlLabel": {
+    "message": "Fetch from URL (the URL of the settings JSON your organisation publishes)"
+  },
+  "optUrlSaveButton": {
+    "message": "Register the URL and fetch now"
+  },
+  "optUrlRefetchButton": {
+    "message": "Refetch now"
+  },
+  "optUrlNote": {
+    "message": "When you register a URL, you will be asked to grant access to that site. After registration it is refetched automatically every 12 hours; if a fetch fails, the previous settings are kept and the status box above says so. If you are signed in to that site in the browser, the fetch uses that session."
+  },
+  "optTokenHeading": {
+    "message": "Web Access Token (for sources that need authentication)"
+  },
+  "optTokenStatusLabel": {
+    "message": "Status:"
+  },
+  "optTokenUnset": {
+    "message": "Not set"
+  },
+  "optTokenNote": {
+    "message": "For places that cannot be fetched with a sign-in session (such as a Git server's raw or API endpoint), a token dedicated to that URL is sent in the Authorization header. The token is stored only on this device; it is never synced or exported. It is sent only to the origin of the registered URL, never to a redirect target. A read-only-scoped token is enough."
+  },
+  "optTokenModeLabel": {
+    "message": "Header format"
+  },
+  "optTokenModeBearer": {
+    "message": "Bearer (Authorization: Bearer <token>)"
+  },
+  "optTokenModeTemplate": {
+    "message": "Template (replace {token})"
+  },
+  "optTokenTemplateLabel": {
+    "message": "Template (when the format is Template)"
+  },
+  "optTokenTemplatePlaceholder": {
+    "message": "Example: Token {token}"
+  },
+  "optTokenValueLabel": {
+    "message": "Token"
+  },
+  "optTokenValuePlaceholder": {
+    "message": "Leave blank to keep the current token unchanged"
+  },
+  "optTokenSaveButton": {
+    "message": "Save token"
+  },
+  "optTokenClearButton": {
+    "message": "Delete token"
+  },
+  "optDestHeading": {
+    "message": "Copy destinations"
+  },
+  "optDestNote": {
+    "message": "Candidates offered when copying to a shared workspace from the banner. Standard (organisation) items cannot be edited, but irrelevant ones can be hidden (hidden items stay hidden after a refetch). Storage for your own meetings and projects can be added as personal additions."
+  },
+  "optDestOrgHeading": {
+    "message": "Standard (organisation settings)"
+  },
+  "optDestPersonalHeading": {
+    "message": "Personal additions"
+  },
+  "optDestNameLabel": {
+    "message": "Name"
+  },
+  "optDestNamePlaceholder": {
+    "message": "Example: Project A shared workspace"
+  },
+  "optDestUrlLabel": {
+    "message": "URL (https)"
+  },
+  "optDestAddButton": {
+    "message": "Add copy destination"
+  },
+  "optDraftHeading": {
+    "message": "Create settings for distribution (for administrators)"
+  },
+  "optDraftNote": {
+    "message": "A screen for creating the organisation-settings JSON without writing it by hand. Import the file you create here on members' devices via “Load from file” above, or distribute it by URL. The draft is saved automatically on this device. Copy-destination ids are assigned automatically. If you load a distributed file and keep editing it, the ids are preserved, so members' “hidden” settings carry over. Validation is shared with the importing side, so a file created here can be imported as is."
+  },
+  "optDraftDestHeading": {
+    "message": "Copy destinations"
+  },
+  "optDraftDestAddButton": {
+    "message": "Add a copy-destination row"
+  },
+  "optDraftStampLabel": {
+    "message": "Stamp wording (note left on the copy source)"
+  },
+  "optDraftStampNoteIntro": {
+    "message": "Leave blank to use the default wording. Available placeholders: "
+  },
+  "optStampVarDate": {
+    "message": " (date), "
+  },
+  "optStampVarTitle": {
+    "message": " (page title), "
+  },
+  "optStampVarDestinationName": {
+    "message": " (copy-destination name), "
+  },
+  "optStampVarDestinationUrl": {
+    "message": " (copy-destination URL), "
+  },
+  "optStampVarSourceUrl": {
+    "message": " (link to the source page), "
+  },
+  "optStampVarLink": {
+    "message": " (where to paste the link to the copied page)."
+  },
+  "optDraftGuidelineLabel": {
+    "message": "Guideline URL (https)"
+  },
+  "optDraftSurfacesLabel": {
+    "message": "Target screens:"
+  },
+  "optDraftSurfacesNote": {
+    "message": "When all are on, the item is omitted entirely."
+  },
+  "optDraftStrengthLabel": {
+    "message": "Banner strength"
+  },
+  "optDraftStrengthStandard": {
+    "message": "Standard"
+  },
+  "optDraftStrengthQuiet": {
+    "message": "Quiet"
+  },
+  "optDraftDownloadButton": {
+    "message": "Download JSON"
+  },
+  "optDraftApplyButton": {
+    "message": "Import this as my own organisation settings"
+  },
+  "optDraftClearButton": {
+    "message": "Clear draft"
+  },
+  "optDraftImportLabel": {
+    "message": "Load a distributed file and keep editing it (JSON)"
+  },
+  "optDraftNamePlaceholder": {
+    "message": "Name (example: Project A shared workspace)"
+  },
+  "optDeleteButton": {
+    "message": "Delete"
+  },
+  "optDraftRowsHint": {
+    "message": " (check row $rows$ of the draft)",
+    "placeholders": {
+      "rows": {
+        "content": "$1"
+      }
+    }
+  },
+  "optDraftInvalid": {
+    "message": "Some items cannot be used, so this cannot be output yet: $items$ (a copy destination needs a name and an https URL)$hint$",
+    "placeholders": {
+      "items": {
+        "content": "$1"
+      },
+      "hint": {
+        "content": "$2"
+      }
+    }
+  },
+  "optNone": {
+    "message": "None"
+  },
+  "optOrgNotApplied": {
+    "message": "Organisation settings are not applied yet. Load a file or register a URL to apply them."
+  },
+  "optOrgSourceUrl": {
+    "message": "Source: URL $url$",
+    "placeholders": {
+      "url": {
+        "content": "$1"
+      }
+    }
+  },
+  "optOrgSourceFile": {
+    "message": "Source: file $name$",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "optOrgSourceFileUnnamed": {
+    "message": "(unnamed)"
+  },
+  "optOrgSourceUnknown": {
+    "message": "Source: unknown"
+  },
+  "optOrgFetchedAt": {
+    "message": "Last fetched: $time$",
+    "placeholders": {
+      "time": {
+        "content": "$1"
+      }
+    }
+  },
+  "optOrgAppliedDest": {
+    "message": "Currently applied: $count$ copy destination(s)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "optOrgAppliedNone": {
+    "message": "Currently applied: nothing yet (the first fetch has not succeeded)"
+  },
+  "optOrgRefetchFailedKept": {
+    "message": "The latest refetch failed (the previous settings are kept): $error$ / attempted $time$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      },
+      "time": {
+        "content": "$2"
+      }
+    }
+  },
+  "optOrgFetchFailed": {
+    "message": "The latest fetch failed: $error$ / attempted $time$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      },
+      "time": {
+        "content": "$2"
+      }
+    }
+  },
+  "optTokenSetForUrl": {
+    "message": "Set (for the registered URL)"
+  },
+  "optTokenSetForOtherUrl": {
+    "message": "Set (for a different URL; not used for the current URL)"
+  },
+  "optTokenSet": {
+    "message": "Set"
+  },
+  "optOrgDestEmpty": {
+    "message": "(No copy destinations in the organisation settings)"
+  },
+  "optDestHideLabel": {
+    "message": " (hidden)"
+  },
+  "optPersonalDestEmpty": {
+    "message": "(No personal additions)"
+  },
+  "optImportInvalidJson": {
+    "message": "Could not read this as JSON."
+  },
+  "optImportInvalidFormat": {
+    "message": "The settings file format is not correct."
+  },
+  "optImportApplied": {
+    "message": "Applied."
+  },
+  "optImportAppliedDropped": {
+    "message": " $count$ unusable item(s) were dropped ($items$).",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "items": {
+        "content": "$2"
+      }
+    }
+  },
+  "optImportReadFailed": {
+    "message": "Could not read the file."
+  },
+  "optUrlHttpsRequired": {
+    "message": "Enter an https URL."
+  },
+  "optUrlPermissionDenied": {
+    "message": "Access was not granted, so the URL could not be registered."
+  },
+  "optUrlFetchedApplied": {
+    "message": "Fetched and applied."
+  },
+  "optUrlRegisteredFetchFailed": {
+    "message": "Registered, but fetching failed: $error$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "optUrlRefetchedApplied": {
+    "message": "Refetched and applied."
+  },
+  "optUrlNotRegistered": {
+    "message": "No URL is registered."
+  },
+  "optUrlRefetchFailed": {
+    "message": "Refetch failed: $error$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "optTokenRegisterUrlFirst": {
+    "message": "Register a URL first."
+  },
+  "optTokenEnterRequired": {
+    "message": "Enter a token."
+  },
+  "optTokenHeaderFailed": {
+    "message": "Could not build the header: $error$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "optTokenSaved": {
+    "message": "Saved."
+  },
+  "optTokenDeleted": {
+    "message": "Deleted."
+  },
+  "optDestAddFailed": {
+    "message": "Could not add it. Check the name and the https URL."
+  },
+  "optDraftDownloaded": {
+    "message": "Downloaded shareguard-settings.json."
+  },
+  "optDraftAppliedFileName": {
+    "message": "shareguard-settings.json (authoring mode)"
+  },
+  "optDraftApplied": {
+    "message": "Imported as this device's organisation settings. See the status box above."
+  },
+  "optDraftCleared": {
+    "message": "Draft cleared."
+  },
+  "optDraftImported": {
+    "message": "Loaded. The ids are kept as they were in the original file."
+  },
+  "optDraftImportedDropped": {
+    "message": " $count$ unusable item(s) were not loaded ($items$).",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "items": {
+        "content": "$2"
+      }
+    }
+  },
+  "optListSeparator": {
+    "message": ", "
   }
 }

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja">
+<html lang="ja" data-i18n-title="optTitle">
   <head>
     <meta charset="utf-8" />
     <title>ShareGuard-Solo 設定</title>
@@ -87,53 +87,61 @@
     </style>
   </head>
   <body>
-    <h1>ShareGuard-Solo 設定</h1>
+    <h1 data-i18n="optTitle">ShareGuard-Solo 設定</h1>
 
-    <h2>診断モード</h2>
+    <h2 data-i18n="optDiagHeading">診断モード</h2>
     <label class="row">
       <input type="checkbox" id="diagnostics" />
-      診断モード（ページ上に検出結果と信号の生値を表示する）
+      <span data-i18n="optDiagLabel"
+        >診断モード（ページ上に検出結果と信号の生値を表示する）</span
+      >
     </label>
-    <p class="note">
+    <p class="note" data-i18n="optDiagNote">
       診断モードは、実機で「何をどう検出したか」をスクリーンショットで持ち帰るためのものです。通常はオフにしてください。
     </p>
 
-    <h2>棚卸し</h2>
+    <h2 data-i18n="optInventoryHeading">棚卸し</h2>
     <label class="row">
       <input type="checkbox" id="inventory-button" />
-      「棚卸し」ボタンを表示する（個人の場所にあるページの一覧）
+      <span data-i18n="optInventoryLabel"
+        >「棚卸し」ボタンを表示する（個人の場所にあるページの一覧）</span
+      >
     </label>
-    <p class="note">
+    <p class="note" data-i18n="optInventoryNote">
       マイ ワークスペースや Copilot Page
       など、個人側に置かれたページで、ページ一覧が読めるときに左下へ表示します。一覧は画面で見える情報だけから作り、保存はしません。各ページが共有中かどうかは画面からは判定できません。
     </p>
 
-    <h2>組織設定の配布</h2>
-    <p class="note">
-      組織の設定（推奨の移動先リスト、刻印文言、ガイドラインへのリンクなど）を、ファイルまたは
+    <h2 data-i18n="optOrgHeading">組織設定の配布</h2>
+    <p class="note" data-i18n="optOrgNote">
+      組織の設定（推奨のコピー先リスト、刻印文言、ガイドラインへのリンクなど）を、ファイルまたは
       URL
       から取り込みます。取り込んだ設定は検証してから適用します（未知の項目は捨て、URL
       は https
       のものだけを使います）。組織設定がある項目は、個人の設定より組織設定が優先します。
     </p>
-    <div class="status" id="org-status">読み込み中…</div>
+    <div class="status" id="org-status" data-i18n="optOrgLoading">
+      読み込み中…
+    </div>
 
     <div class="field">
-      <label for="import-file">ファイルから読み込む（JSON）</label><br />
+      <label for="import-file" data-i18n="optImportLabel"
+        >ファイルから読み込む（JSON）</label
+      ><br />
       <input type="file" id="import-file" accept=".json,application/json" />
       <span class="note" id="import-result"></span>
     </div>
     <div class="field">
-      <button id="export-btn" type="button">
+      <button id="export-btn" type="button" data-i18n="optExportButton">
         現在の組織設定をファイルに書き出す
       </button>
-      <span class="note"
+      <span class="note" data-i18n="optExportNote"
         >書き出しにトークンは含まれません。組織設定が未適用のときは空の設定を書き出します。</span
       >
     </div>
 
     <div class="field">
-      <label for="url-input"
+      <label for="url-input" data-i18n="optUrlLabel"
         >URL から取得（組織が公開している設定 JSON の URL）</label
       ><br />
       <input
@@ -144,32 +152,43 @@
       />
     </div>
     <div class="field">
-      <button id="url-save" type="button">URL を登録して今すぐ取得</button>
-      <button id="url-refetch" type="button">今すぐ再取得</button>
+      <button id="url-save" type="button" data-i18n="optUrlSaveButton">
+        URL を登録して今すぐ取得
+      </button>
+      <button id="url-refetch" type="button" data-i18n="optUrlRefetchButton">
+        今すぐ再取得
+      </button>
       <span class="note" id="url-result"></span>
     </div>
-    <p class="note">
+    <p class="note" data-i18n="optUrlNote">
       登録時に、そのサイトへのアクセス許可を確認します。登録後は12時間ごとに自動で再取得し、失敗したときは前回の設定を保持して、上の状態欄にその旨を表示します。ブラウザでそのサイトにサインイン済みなら、そのセッションで取得します。
     </p>
 
-    <h3>Web Access Token（認証が要る取得先用）</h3>
+    <h3 data-i18n="optTokenHeading">Web Access Token（認証が要る取得先用）</h3>
     <p class="note">
-      状態: <span id="token-status">未設定</span><br />
-      サインインのセッションでは取得できない置き場（Git サーバの raw / API
-      エンドポイントなど）向けに、その URL 専用のトークンを Authorization
-      ヘッダーで送ります。トークンはこの端末内にだけ保存し、同期も書き出しもしません。送り先は登録した
-      URL
-      のオリジンに限り、リダイレクト先へは送りません。読み取り専用スコープのトークンで足ります。
+      <span data-i18n="optTokenStatusLabel">状態:</span>
+      <span id="token-status" data-i18n="optTokenUnset">未設定</span><br />
+      <span data-i18n="optTokenNote"
+        >サインインのセッションでは取得できない置き場（Git サーバの raw / API
+        エンドポイントなど）向けに、その URL 専用のトークンを Authorization
+        ヘッダーで送ります。トークンはこの端末内にだけ保存し、同期も書き出しもしません。送り先は登録した
+        URL
+        のオリジンに限り、リダイレクト先へは送りません。読み取り専用スコープのトークンで足ります。</span
+      >
     </p>
     <div class="field">
-      <label for="token-mode">ヘッダー形式</label>
+      <label for="token-mode" data-i18n="optTokenModeLabel">ヘッダー形式</label>
       <select id="token-mode">
-        <option value="bearer">Bearer（Authorization: Bearer トークン）</option>
-        <option value="template">テンプレート（{token} を置換）</option>
+        <option value="bearer" data-i18n="optTokenModeBearer">
+          Bearer（Authorization: Bearer トークン）
+        </option>
+        <option value="template" data-i18n="optTokenModeTemplate">
+          テンプレート（{token} を置換）
+        </option>
       </select>
     </div>
     <div class="field">
-      <label for="token-template"
+      <label for="token-template" data-i18n="optTokenTemplateLabel"
         >テンプレート（形式がテンプレートのとき）</label
       ><br />
       <input
@@ -177,43 +196,52 @@
         id="token-template"
         class="wide"
         placeholder="例: Token {token}"
+        data-i18n-attr="placeholder:optTokenTemplatePlaceholder"
       />
     </div>
     <div class="field">
-      <label for="token-value">トークン</label><br />
+      <label for="token-value" data-i18n="optTokenValueLabel">トークン</label
+      ><br />
       <input
         type="password"
         id="token-value"
         class="wide"
         autocomplete="off"
         placeholder="設定済みのときは空欄のままで変更されません"
+        data-i18n-attr="placeholder:optTokenValuePlaceholder"
       />
     </div>
     <div class="field">
-      <button id="token-save" type="button">トークンを保存</button>
-      <button id="token-clear" type="button">トークンを削除</button>
+      <button id="token-save" type="button" data-i18n="optTokenSaveButton">
+        トークンを保存
+      </button>
+      <button id="token-clear" type="button" data-i18n="optTokenClearButton">
+        トークンを削除
+      </button>
       <span class="note" id="token-result"></span>
     </div>
 
-    <h2>移動先リスト</h2>
-    <p class="note">
+    <h2 data-i18n="optDestHeading">コピー先リスト</h2>
+    <p class="note" data-i18n="optDestNote">
       バナーから共有ワークスペースにコピーするときの候補です。標準（組織設定）の項目は編集できませんが、関係のないものは非表示にできます（再取得しても非表示は維持されます）。自分の会議体・プロジェクトの格納先は個人の追加として足せます。
     </p>
-    <h3>標準（組織設定）</h3>
+    <h3 data-i18n="optDestOrgHeading">標準（組織設定）</h3>
     <ul class="dest" id="org-dest-list"></ul>
-    <h3>個人の追加</h3>
+    <h3 data-i18n="optDestPersonalHeading">個人の追加</h3>
     <ul class="dest" id="personal-dest-list"></ul>
     <div class="field">
-      <label for="add-name">名前</label><br />
+      <label for="add-name" data-i18n="optDestNameLabel">名前</label><br />
       <input
         type="text"
         id="add-name"
         class="wide"
         placeholder="例: プロジェクトA 共有ワークスペース"
+        data-i18n-attr="placeholder:optDestNamePlaceholder"
       />
     </div>
     <div class="field">
-      <label for="add-url">URL（https）</label><br />
+      <label for="add-url" data-i18n="optDestUrlLabel">URL（https）</label
+      ><br />
       <input
         type="url"
         id="add-url"
@@ -222,43 +250,65 @@
       />
     </div>
     <div class="field">
-      <button id="add-btn" type="button">移動先を追加</button>
+      <button id="add-btn" type="button" data-i18n="optDestAddButton">
+        コピー先を追加
+      </button>
       <span class="error" id="add-error"></span>
     </div>
 
-    <h2>配布用設定を作る（管理者向け）</h2>
-    <p class="note">
+    <h2 data-i18n="optDraftHeading">配布用設定を作る（管理者向け）</h2>
+    <p class="note" data-i18n="optDraftNote">
       組織設定の JSON
       を手書きせずに作るための画面です。ここで作ったファイルを、メンバーの端末で上の「ファイルから読み込む」から取り込むか、URL
-      で配布します。下書きはこの端末に自動で保存されます。移動先の id
+      で配布します。下書きはこの端末に自動で保存されます。コピー先の id
       は自動で付けます。配布済みのファイルを読み込んで編集を続けると id
       が維持され、メンバー側の「非表示」の設定が引き継がれます。検証は取り込み側と共通で、ここで作れたファイルはそのまま取り込めます。
     </p>
 
-    <h3>移動先</h3>
+    <h3 data-i18n="optDraftDestHeading">コピー先</h3>
     <div id="draft-dest-list"></div>
     <div class="field">
-      <button id="draft-dest-add" type="button">移動先の行を追加</button>
+      <button
+        id="draft-dest-add"
+        type="button"
+        data-i18n="optDraftDestAddButton"
+      >
+        コピー先の行を追加
+      </button>
     </div>
 
     <div class="field">
-      <label for="draft-stamp">刻印文言（コピー元に残す注意書き）</label><br />
+      <label for="draft-stamp" data-i18n="optDraftStampLabel"
+        >刻印文言（コピー元に残す注意書き）</label
+      ><br />
       <textarea id="draft-stamp" class="wide" rows="3"></textarea>
       <p class="note">
-        空欄なら既定文を使います。使える差し込み:
-        <code>{date}</code>（日付）、<code>{title}</code>（ページ名）、
-        <code>{destinationName}</code>（移動先名）、
-        <code>{destinationUrl}</code>（移動先 URL）、
-        <code>{sourceUrl}</code>（元ページのリンク）、
-        <code>{link}</code>（コピー先ページのリンクを貼る場所）。
+        <span data-i18n="optDraftStampNoteIntro"
+          >空欄なら既定文を使います。使える差し込み:
+        </span>
+        <code>{date}</code><span data-i18n="optStampVarDate">（日付）、</span>
+        <code>{title}</code
+        ><span data-i18n="optStampVarTitle">（ページ名）、</span>
+        <code>{destinationName}</code
+        ><span data-i18n="optStampVarDestinationName">（コピー先名）、</span>
+        <code>{destinationUrl}</code
+        ><span data-i18n="optStampVarDestinationUrl">（コピー先 URL）、</span>
+        <code>{sourceUrl}</code
+        ><span data-i18n="optStampVarSourceUrl">（元ページのリンク）、</span>
+        <code>{link}</code
+        ><span data-i18n="optStampVarLink"
+          >（コピー先ページのリンクを貼る場所）。</span
+        >
       </p>
     </div>
     <div class="field">
-      <label for="draft-guideline">ガイドラインの URL（https）</label><br />
+      <label for="draft-guideline" data-i18n="optDraftGuidelineLabel"
+        >ガイドラインの URL（https）</label
+      ><br />
       <input type="url" id="draft-guideline" class="wide" />
     </div>
     <div class="field">
-      対象画面:
+      <span data-i18n="optDraftSurfacesLabel">対象画面:</span>
       <label class="row" style="display: inline-flex">
         <input type="checkbox" id="draft-surface-loop" /> Loop
       </label>
@@ -268,24 +318,38 @@
       <label class="row" style="display: inline-flex">
         <input type="checkbox" id="draft-surface-teams" /> Teams
       </label>
-      <span class="note">全部オンのときは項目ごと省略します。</span>
+      <span class="note" data-i18n="optDraftSurfacesNote"
+        >全部オンのときは項目ごと省略します。</span
+      >
     </div>
     <div class="field">
-      <label for="draft-strength">バナーの強さ</label>
+      <label for="draft-strength" data-i18n="optDraftStrengthLabel"
+        >バナーの強さ</label
+      >
       <select id="draft-strength">
-        <option value="standard">標準</option>
-        <option value="quiet">控えめ</option>
+        <option value="standard" data-i18n="optDraftStrengthStandard">
+          標準
+        </option>
+        <option value="quiet" data-i18n="optDraftStrengthQuiet">控えめ</option>
       </select>
     </div>
     <div class="field">
-      <button id="draft-download" type="button">JSON をダウンロード</button>
-      <button id="draft-apply" type="button">
+      <button
+        id="draft-download"
+        type="button"
+        data-i18n="optDraftDownloadButton"
+      >
+        JSON をダウンロード
+      </button>
+      <button id="draft-apply" type="button" data-i18n="optDraftApplyButton">
         この内容を自分の組織設定として取り込む
       </button>
-      <button id="draft-clear" type="button">下書きを消す</button>
+      <button id="draft-clear" type="button" data-i18n="optDraftClearButton">
+        下書きを消す
+      </button>
     </div>
     <div class="field">
-      <label for="draft-import-file"
+      <label for="draft-import-file" data-i18n="optDraftImportLabel"
         >配布済みのファイルから読み込んで編集を続ける（JSON）</label
       ><br />
       <input
@@ -296,6 +360,7 @@
     </div>
     <p class="note" id="draft-result"></p>
 
+    <script src="i18n.js"></script>
     <script src="settings.js"></script>
     <script src="options.js"></script>
   </body>
