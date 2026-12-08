@@ -3,6 +3,16 @@
 All notable changes to ShareGuard-Solo are documented here.
 このプロジェクトの notable な変更はここに記録します。
 
+## [0.8.7] - 2026-12-08
+
+### English
+
+- Added the canonical store listing text under `store-listing/` (`chrome.md` and `edge.md`) ahead of the first store submission: name and short description matching `_locales`, detailed descriptions in Japanese and English, the planned category, and privacy-declaration notes. The extension is not yet submitted to either store. The root allowlist now permits `store-listing/`, and the README links to both files. No functional change, and no store submission for this version.
+
+### 日本語
+
+- 初回ストア提出に向け、掲載文の正本を `store-listing/`（`chrome.md` と `edge.md`）に置いた。名前と短い説明（`_locales` と一致）、日英の詳細説明、予定カテゴリ、プライバシー関連の申告メモを含む。両ストアとも未提出である。ルート許可リストに `store-listing/` を追加し、README から両ファイルへリンクした。機能の変更はなく、この版はストアへ提出しない。
+
 ## [0.8.6] - 2026-12-08
 
 ### English
