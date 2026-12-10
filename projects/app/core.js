@@ -316,6 +316,10 @@
         t("guideMeetingEditLockStep"),
         t("guideMeetingSharingLockStep"),
       ];
+      // The edit-lock step is the one most easily skimmed past in a
+      // long procedure (real-machine feedback, 2026-12-10), so the
+      // panel renders it emphasised. The wording is unchanged.
+      guide.emphasisStepIndex = guide.steps.length - 2;
       return guide;
     }
 
@@ -333,6 +337,7 @@
       editLockStep,
       lockStep,
     ];
+    guide.emphasisStepIndex = guide.steps.length - 2;
     return guide;
   }
 
@@ -497,6 +502,20 @@
     };
   }
 
+  // One press of "insert at top" may need several attempts: on a
+  // real page the first press only focused the editor and the
+  // synthetic insertText landed before the editing surface became
+  // active, so the stamp appeared only on the second press
+  // (real-machine check, 2026-12-10). content.js therefore retries
+  // within the same press; this pure predicate decides, from the
+  // read-back after an attempt, whether to stop or try again. A
+  // stamp that reads back present always stops the loop, which is
+  // also the no-double-insert guard between attempts.
+  function stampAttemptOutcome(present, attempt, maxAttempts) {
+    if (present) return "inserted";
+    return attempt < maxAttempts ? "retry" : "failed";
+  }
+
   global.ShareGuardCore = {
     decide: decide,
     decideShareMoment: decideShareMoment,
@@ -504,6 +523,7 @@
     buildMoveGuide: buildMoveGuide,
     stampPresentNearTop: stampPresentNearTop,
     buildStampInsertText: buildStampInsertText,
+    stampAttemptOutcome: stampAttemptOutcome,
     summarizeInventory: summarizeInventory,
   };
 })(typeof globalThis !== "undefined" ? globalThis : this);

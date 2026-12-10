@@ -20,6 +20,7 @@ const {
   buildMoveGuide,
   stampPresentNearTop,
   buildStampInsertText,
+  stampAttemptOutcome,
   summarizeInventory,
 } = ctx.ShareGuardCore;
 
@@ -390,6 +391,36 @@ test("move guide: wording promises copying, never a move operation", () => {
     date: "2026-12-07",
   });
   assert.equal(page.title, "共有ワークスペースにコピーする手順");
+});
+
+test("move guide: the edit-lock step is marked for emphasis", () => {
+  // Real-machine feedback (2026-12-10): the edit-lock
+  // recommendation sat late in a long procedure and was easy to
+  // skim past, so the guide names its index for the panel to
+  // emphasise. It must be the edit-lock step itself — not the
+  // sharing-permission step after it, which stays plain so the
+  // two locks remain visually distinct too.
+  for (const surface of ["loop-page", "copilot-page", "meeting-note"]) {
+    const g = buildMoveGuide({
+      surface,
+      destination: moveDestination,
+      date: "2026-12-10",
+    });
+    assert.equal(g.emphasisStepIndex, g.steps.length - 2);
+    assert.match(g.steps[g.emphasisStepIndex], /ページをロックする/);
+    assert.match(g.steps[g.steps.length - 1], /共有権限/);
+  }
+});
+
+test("stamp attempt: present stops, absent retries until the cap", () => {
+  // One press, several attempts: the first press on a real page
+  // only focused the editor (2026-12-10), so an absent read-back
+  // retries within the same press instead of reporting failure.
+  assert.equal(stampAttemptOutcome(true, 1, 3), "inserted");
+  assert.equal(stampAttemptOutcome(true, 3, 3), "inserted");
+  assert.equal(stampAttemptOutcome(false, 1, 3), "retry");
+  assert.equal(stampAttemptOutcome(false, 2, 3), "retry");
+  assert.equal(stampAttemptOutcome(false, 3, 3), "failed");
 });
 
 // --- Stamp insertion judgement ---

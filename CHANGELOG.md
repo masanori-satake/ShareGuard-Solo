@@ -3,6 +3,16 @@
 All notable changes to ShareGuard-Solo are documented here.
 このプロジェクトの notable な変更はここに記録します。
 
+## [0.8.8] - 2026-12-10
+
+### English
+
+- The stamp now inserts on the first press of "insert at top". A real-machine check (2026-12-10) found the first press only focused the page body and the stamp appeared on the second press, on empty and non-empty pages alike: focus, caret placement, and the synthetic `insertText` ran synchronously, so the insert landed before the editor's editing surface became active and was dropped. One press now waits briefly for the focus to settle, inserts, verifies by reading the page back as before, and retries within the same press (up to three attempts) while the stamp is not there yet; each attempt re-checks for an existing stamp before writing, so a late-landing insert is never duplicated, and a stamp that still does not land reports failure and points at the copy fallback exactly as before. After a verified insert the caret is left just after the stamp, so typing continues below it instead of snapping back to its first character on an empty page. The edit-lock step in the copy procedure is now rendered bold on a highlighted ground: the same check found it easy to skim past late in the long procedure. Its wording is unchanged, and the sharing-permission step after it stays plain so the two locks remain distinct. The README's development-status notes now also say "コピー先" (copy destination), finishing the terminology unification; the remaining "移動" there is the factual statement that Loop has no move operation. Two unit tests pin the retry decision and the emphasised step (138 tests in total). No store submission for this version.
+
+### 日本語
+
+- 刻印文が「ページの先頭に挿入」の1回目の押下で入るようにした。実機確認（2026-12-10）で、空ページでも通常の文書でも、1回目は本文先頭にフォーカスが入るだけで、刻印文は2回目で初めて入ることが分かった。フォーカス、キャレット配置、合成の `insertText` が同期的に走っていたため、挿入がエディタ側の編集面が有効になる前に届いて捨てられていた。1回の押下の中で、フォーカスが落ち着くのを短く待ってから挿入し、従来通りページを読み戻して確認し、まだ入っていなければ同じ押下の中で再試行する（最大3回）。各試行は書き込む前に既存の刻印文を再確認するため、遅れて着地した挿入を二重に入れることはない。それでも入らない場合は従来通り失敗と表示し、コピーへの案内に落ちる。挿入を確認できた後はキャレットを刻印文の直後に置くため、空ページで刻印文の先頭にキャレットが戻らず、その下から書き続けられる。あわせて、コピー手順の編集ロックの手順を太字＋ハイライト表示にした。同じ確認で、長い手順の後半にあって気づかれにくいという指摘があったためである。文言は変えず、続く共有権限の手順は通常表示のままにして、2つのロックの区別を保った。README の開発状況の記述も「コピー先」に揃え、用語統一を完了した。残る「移動」は、Loop に移動という操作が無いという事実の説明である。再試行の判定と強調される手順を固定する単体テストを2件追加した（テスト合計138件）。この版はストアへ提出しない。
+
 ## [0.8.7] - 2026-12-08
 
 ### English
