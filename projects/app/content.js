@@ -375,18 +375,172 @@
     }
   }
 
+  // The stamp now ends with a paragraph break (see the insert
+  // below), so the caret left at the stamp's last character would
+  // type back into the stamp's own paragraph. When the read-back
+  // shows a line/block break right after the stamp, step the caret
+  // to the next paragraph so typing continues in a separate one.
+  // Best effort: Selection.modify is Chromium's, and any failure
+  // leaves the caret where placeCaretAfterStamp put it.
+  function advanceCaretPastStampParagraph(doc, editor, stampText) {
+    try {
+      var lines = String(stampText || "")
+        .split(/\r?\n/)
+        .map(function (line) {
+          return line.trim();
+        })
+        .filter(Boolean);
+      if (!lines.length) return;
+      var headText = editorHeadText(editor);
+      var lastLine = lines[lines.length - 1];
+      var at = headText.indexOf(lastLine);
+      if (at < 0) return;
+      var after = headText.slice(at + lastLine.length);
+      if (!/^\s*\n/.test(after) && after.trim() !== "") return;
+      var selection = doc.getSelection && doc.getSelection();
+      if (selection && typeof selection.modify === "function") {
+        selection.modify("move", "forward", "paragraph");
+      }
+    } catch (e) {
+      // Caret placement must never turn a verified insert into a
+      // reported failure.
+    }
+  }
+
+  // --- Title mark ------------------------------------------------------
+  // The same button press also prepends the title mark
+  // (【複製済み】 / [Copied]) to the page title (user choice,
+  // 2026-12-10: as a manual step it was simply missed). Finding
+  // the title field is Loop DOM knowledge, so it lives in the Loop
+  // adapter; the fixture adapter has no finder of its own, so the
+  // Loop adapter's is used there too (the fixture page carries the
+  // same タイトル-labelled field). The field's exact shape on a
+  // real page is unmeasured, so the adapter is defensive and may
+  // return null — then, or when the write does not read back, the
+  // outcome is "manual" and the panel asks for the mark to be
+  // added by hand. A title-mark failure never fails the stamp.
+  // done(outcome): "applied" | "already" | "manual".
+  function titleFieldText(field) {
+    if (typeof field.value === "string") return field.value;
+    return typeof field.innerText === "string"
+      ? field.innerText
+      : field.textContent || "";
+  }
+
+  function placeCaretAtFieldStart(doc, field) {
+    field.focus();
+    if (typeof field.setSelectionRange === "function") {
+      try {
+        field.setSelectionRange(0, 0);
+        return true;
+      } catch (e) {
+        // Fall through to the selection API.
+      }
+    }
+    var selection = doc.getSelection && doc.getSelection();
+    if (!selection) return false;
+    var range = doc.createRange();
+    range.setStart(field, 0);
+    range.collapse(true);
+    selection.removeAllRanges();
+    selection.addRange(range);
+    return true;
+  }
+
+  function applyTitleMark(done) {
+    var core = window.ShareGuardCore;
+    var adapters = window.ShareGuardAdapters || {};
+    var adapter = pickAdapter(document);
+    var finder =
+      adapter && typeof adapter.findTitleField === "function"
+        ? adapter.findTitleField
+        : adapters.loop && adapters.loop.findTitleField;
+    var mark =
+      core && typeof core.titleMark === "function" ? core.titleMark() : "";
+    if (!core || !finder || !mark) {
+      done("manual");
+      return;
+    }
+    var found = null;
+    try {
+      found = finder(
+        document,
+        (currentRaw && currentRaw.pageTitle) || document.title || null,
+      );
+    } catch (e) {
+      found = null;
+    }
+    if (!found || !found.element) {
+      done("manual");
+      return;
+    }
+    var field = found.element;
+    function markIsPresent() {
+      try {
+        return core.titleMarkPresent(titleFieldText(field), mark);
+      } catch (e) {
+        return false;
+      }
+    }
+    if (markIsPresent()) {
+      done("already");
+      return;
+    }
+    function attempt(number) {
+      try {
+        if (!placeCaretAtFieldStart(document, field)) {
+          done("manual");
+          return;
+        }
+      } catch (e) {
+        done("manual");
+        return;
+      }
+      // Same focus-settle lesson as the stamp insert: writing in
+      // the same synchronous turn as the focus is dropped.
+      setTimeout(function () {
+        if (markIsPresent()) {
+          done("applied");
+          return;
+        }
+        try {
+          document.execCommand("insertText", false, mark);
+        } catch (e) {
+          done("manual");
+          return;
+        }
+        setTimeout(function () {
+          if (markIsPresent()) {
+            done("applied");
+          } else if (number < STAMP_MAX_ATTEMPTS) {
+            attempt(number + 1);
+          } else {
+            done("manual");
+          }
+        }, STAMP_VERIFY_DELAY_MS);
+      }, STAMP_FOCUS_SETTLE_MS);
+    }
+    attempt(1);
+  }
+
   // stampText is what gets inserted (as edited in the panel);
   // detectionText is the unedited stamp used to recognise an
   // existing one. They are kept apart so editing the stamp in the
   // panel cannot hide an existing stamp and duplicate it.
-  // done(result): "inserted" | "already" | "empty" | "failed".
+  // done(result): { stamp: "inserted" | "already" | "empty" |
+  // "failed", title: "applied" | "already" | "manual" | null }.
+  // The title mark is attempted first (except for an empty stamp,
+  // which marks nothing), and its outcome rides along whatever
+  // the stamp does — including "already", so pressing the button
+  // on a stamped page still completes a missing title mark.
   function insertStamp(stampText, detectionText, done) {
     var core = window.ShareGuardCore;
     var finished = false;
-    function finish(result) {
+    var titleOutcome = null;
+    function finish(stampResult) {
       if (!finished) {
         finished = true;
-        done(result);
+        done({ stamp: stampResult, title: titleOutcome });
       }
     }
     if (!core || typeof core.buildStampInsertText !== "function") {
@@ -398,76 +552,91 @@
       finish("empty");
       return;
     }
-    var editor = findStampEditor(document);
-    if (!editor) {
-      finish("failed");
-      return;
-    }
-    function stampIsPresent() {
-      try {
-        var headText = editorHeadText(editor);
-        return (
-          core.stampPresentNearTop(headText, detectionText) ||
-          core.stampPresentNearTop(headText, stampText)
-        );
-      } catch (e) {
-        return false;
-      }
-    }
-    if (stampIsPresent()) {
-      finish("already");
-      return;
-    }
-    function attempt(number) {
-      try {
-        if (!placeCaretAtEditorStart(document, editor)) {
-          finish("failed");
-          return;
-        }
-      } catch (e) {
+    applyTitleMark(function (outcome) {
+      titleOutcome = outcome;
+      insertStampBody();
+    });
+    function insertStampBody() {
+      var editor = findStampEditor(document);
+      if (!editor) {
         finish("failed");
         return;
       }
-      // Let the focus settle before inserting: inserting in the
-      // same synchronous turn as the focus is what made the first
-      // press a focus-only no-op on the real editor.
-      setTimeout(function () {
-        // Re-check before writing: a previous attempt may have
-        // landed late, and inserting again would duplicate it.
-        if (stampIsPresent()) {
-          placeCaretAfterStamp(document, editor, stampText);
-          finish("inserted");
-          return;
-        }
+      function stampIsPresent() {
         try {
-          // execCommand insertText is the path rich-text editors
-          // are built to receive: Chromium fires beforeinput/input
-          // for it, so framework editors can apply it to their
-          // model. Its return value is not trusted either way —
-          // the read-back below is the verdict.
-          document.execCommand("insertText", false, insertText);
+          var headText = editorHeadText(editor);
+          return (
+            core.stampPresentNearTop(headText, detectionText) ||
+            core.stampPresentNearTop(headText, stampText)
+          );
+        } catch (e) {
+          return false;
+        }
+      }
+      if (stampIsPresent()) {
+        finish("already");
+        return;
+      }
+      function attempt(number) {
+        try {
+          if (!placeCaretAtEditorStart(document, editor)) {
+            finish("failed");
+            return;
+          }
         } catch (e) {
           finish("failed");
           return;
         }
+        // Let the focus settle before inserting: inserting in the
+        // same synchronous turn as the focus is what made the first
+        // press a focus-only no-op on the real editor.
         setTimeout(function () {
-          var outcome = core.stampAttemptOutcome(
-            stampIsPresent(),
-            number,
-            STAMP_MAX_ATTEMPTS,
-          );
-          if (outcome === "inserted") {
+          // Re-check before writing: a previous attempt may have
+          // landed late, and inserting again would duplicate it.
+          if (stampIsPresent()) {
             placeCaretAfterStamp(document, editor, stampText);
+            advanceCaretPastStampParagraph(document, editor, stampText);
             finish("inserted");
-          } else if (outcome === "retry") {
-            attempt(number + 1);
-          } else {
-            finish("failed");
+            return;
           }
-        }, STAMP_VERIFY_DELAY_MS);
-      }, STAMP_FOCUS_SETTLE_MS);
+          try {
+            // execCommand insertText is the path rich-text editors
+            // are built to receive: Chromium fires beforeinput/input
+            // for it, so framework editors can apply it to their
+            // model. Its return value is not trusted either way —
+            // the read-back below is the verdict.
+            document.execCommand("insertText", false, insertText);
+            // End the stamp as its own paragraph: plain newlines
+            // left it running into the following text as one
+            // paragraph/component (real-machine check,
+            // 2026-12-10). insertParagraph is the editor's own
+            // paragraph split; where an editor ignores it, the
+            // stamp still lands and only the separation is lost.
+            document.execCommand("insertParagraph", false, null);
+          } catch (e) {
+            finish("failed");
+            return;
+          }
+          setTimeout(function () {
+            var outcome = core.stampAttemptOutcome(
+              stampIsPresent(),
+              number,
+              STAMP_MAX_ATTEMPTS,
+            );
+            if (outcome === "inserted") {
+              placeCaretAfterStamp(document, editor, stampText);
+              advanceCaretPastStampParagraph(document, editor, stampText);
+              finish("inserted");
+            } else if (outcome === "retry") {
+              attempt(number + 1);
+            } else {
+              finish("failed");
+            }
+          }, STAMP_VERIFY_DELAY_MS);
+        }, STAMP_FOCUS_SETTLE_MS);
+      }
+      attempt(1);
     }
-    attempt(1);
   }
 
   function onMoveGuide(verdict) {

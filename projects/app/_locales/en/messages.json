@@ -481,7 +481,7 @@
     "message": "Open the copied page, check that everything is there, and confirm that it is the master copy from now on."
   },
   "guideStampStep": {
-    "message": "Add “$mark$” to the start of the source page's title, and put the stamp text below at its top. The panel's “Insert at top of page” button inserts the stamp (if that does not work, copy and paste it). Replace the link part of the stamp with the link to the copied page.",
+    "message": "Press the panel's “Insert at top of page” button: the stamp text below goes in at the top of the source page, and “$mark$” is added to the start of its title automatically (if part of it does not go in, add only what is missing by hand — copy and paste the stamp, or add the title mark). Replace the link part of the stamp with the link to the copied page.",
     "placeholders": {
       "mark": {
         "content": "$1"
@@ -515,7 +515,7 @@
     "message": "Open the copied page and confirm that it is the master copy from now on."
   },
   "guideMeetingStampStep": {
-    "message": "Add “$mark$” to the start of the original meeting notes' title, and put the stamp text below at its top. The panel's “Insert at top of page” button inserts the stamp (if that does not work, copy and paste it). Replace the link part of the stamp with the link to the copied page.",
+    "message": "Press the panel's “Insert at top of page” button: the stamp text below goes in at the top of the original meeting notes, and “$mark$” is added to the start of their title automatically (if part of it does not go in, add only what is missing by hand — copy and paste the stamp, or add the title mark). Replace the link part of the stamp with the link to the copied page.",
     "placeholders": {
       "mark": {
         "content": "$1"
@@ -569,6 +569,30 @@
   },
   "stampInsertUnconfirmed": {
     "message": "Could not confirm the insertion. Check the top of the page, and if the stamp is not there, copy and paste it."
+  },
+  "titleMarkManual": {
+    "message": " The title mark “$mark$” could not be added automatically, so please add it to the start of the title by hand.",
+    "placeholders": {
+      "mark": {
+        "content": "$1"
+      }
+    }
+  },
+  "titleMarkAlready": {
+    "message": " The title already starts with “$mark$”.",
+    "placeholders": {
+      "mark": {
+        "content": "$1"
+      }
+    }
+  },
+  "titleMarkApplied": {
+    "message": " “$mark$” was added to the start of the title.",
+    "placeholders": {
+      "mark": {
+        "content": "$1"
+      }
+    }
   },
   "stampCopied": {
     "message": "Copied."

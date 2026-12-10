@@ -360,15 +360,33 @@
           guide.stampDetectionText || guide.stampText,
           function (result) {
             insertBtn.disabled = false;
-            if (result === "inserted") {
-              stampStatus.textContent = t("stampInserted");
-            } else if (result === "already") {
-              stampStatus.textContent = t("stampAlreadyPresent");
-            } else if (result === "empty") {
-              stampStatus.textContent = t("stampEmpty");
+            // The press does two writes — the stamp and the title
+            // mark — and each outcome is reported: a title mark
+            // that could not be applied automatically must say so
+            // (add it by hand), without turning a landed stamp
+            // into a failure.
+            var stampResult =
+              result && typeof result === "object" ? result.stamp : result;
+            var titleResult =
+              result && typeof result === "object" ? result.title : null;
+            var text;
+            if (stampResult === "inserted") {
+              text = t("stampInserted");
+            } else if (stampResult === "already") {
+              text = t("stampAlreadyPresent");
+            } else if (stampResult === "empty") {
+              text = t("stampEmpty");
             } else {
-              stampStatus.textContent = t("stampInsertUnconfirmed");
+              text = t("stampInsertUnconfirmed");
             }
+            if (titleResult === "applied") {
+              text += t("titleMarkApplied", [guide.titleMark]);
+            } else if (titleResult === "already") {
+              text += t("titleMarkAlready", [guide.titleMark]);
+            } else if (titleResult === "manual") {
+              text += t("titleMarkManual", [guide.titleMark]);
+            }
+            stampStatus.textContent = text;
           },
         );
       });

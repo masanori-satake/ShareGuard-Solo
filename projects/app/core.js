@@ -440,13 +440,34 @@
   }
 
   // The text actually inserted: the stamp as edited in the panel,
-  // followed by a blank line so the existing first line does not run
-  // into it. Returns null for an empty stamp — nothing to insert.
+  // trimmed. No trailing blank lines are baked in: content.js ends
+  // the insert with a paragraph break (insertParagraph), so the
+  // stamp stands as its own paragraph and text typed afterwards —
+  // or the body that was already there — starts a separate one
+  // (real-machine check, 2026-12-10: with plain newlines the stamp
+  // ran into the following text as one paragraph). Returns null
+  // for an empty stamp — nothing to insert.
   function buildStampInsertText(stampText) {
     if (typeof stampText !== "string") return null;
     var trimmed = stampText.replace(/^\s+/, "").replace(/\s+$/, "");
     if (!trimmed) return null;
-    return trimmed + "\n\n";
+    return trimmed;
+  }
+
+  // The title mark (【複製済み】 / [Copied]) is applied automatically
+  // by the same button press that inserts the stamp (user choice,
+  // 2026-12-10; before that it was a manual step and was missed).
+  // This pure predicate is the no-double-mark guard: the mark counts
+  // as present only at the very start of the title, ignoring leading
+  // whitespace an editor may keep. A title that merely contains the
+  // mark's words later on still needs the mark.
+  function titleMarkPresent(titleText, mark) {
+    if (typeof titleText !== "string" || typeof mark !== "string") {
+      return false;
+    }
+    var m = mark.trim();
+    if (!m) return false;
+    return titleText.replace(/^\s+/, "").indexOf(m) === 0;
   }
 
   // Inventory (S4): pages observed together in Loop's page tree while
@@ -524,6 +545,8 @@
     stampPresentNearTop: stampPresentNearTop,
     buildStampInsertText: buildStampInsertText,
     stampAttemptOutcome: stampAttemptOutcome,
+    titleMark: moveTitleMark,
+    titleMarkPresent: titleMarkPresent,
     summarizeInventory: summarizeInventory,
   };
 })(typeof globalThis !== "undefined" ? globalThis : this);
