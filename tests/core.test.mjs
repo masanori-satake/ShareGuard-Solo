@@ -386,7 +386,7 @@ test("move guide: wording promises copying, never a move operation", () => {
     // mark, and the copy/manual fallback (0.8.9 wording).
     assert.match(text, /「ページの先頭に挿入」/);
     assert.match(text, /自動で付きます/);
-    assert.match(text, /入らない場合は刻印文をコピーして貼り/);
+    assert.match(text, /不足している分だけ補ってください/);
   }
   const page = buildMoveGuide({
     surface: "loop-page",
@@ -637,6 +637,6 @@ test("move guide: stamp step says the title mark is automatic", () => {
     const step = g.steps.find((s) => s.includes("ページの先頭に挿入"));
     assert.ok(step, surface);
     assert.match(step, /自動で付きます/);
-    assert.match(step, /手作業で付けてください/);
+    assert.match(step, /不足している分だけ補ってください/);
   }
 });

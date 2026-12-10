@@ -481,7 +481,7 @@
     "message": "Open the copied page, check that everything is there, and confirm that it is the master copy from now on."
   },
   "guideStampStep": {
-    "message": "Press the panel's “Insert at top of page” button: the stamp text below goes in at the top of the source page, and “$mark$” is added to the start of its title automatically (if that does not work, copy and paste the stamp, and add the title mark by hand). Replace the link part of the stamp with the link to the copied page.",
+    "message": "Press the panel's “Insert at top of page” button: the stamp text below goes in at the top of the source page, and “$mark$” is added to the start of its title automatically (if part of it does not go in, add only what is missing by hand — copy and paste the stamp, or add the title mark). Replace the link part of the stamp with the link to the copied page.",
     "placeholders": {
       "mark": {
         "content": "$1"
@@ -515,7 +515,7 @@
     "message": "Open the copied page and confirm that it is the master copy from now on."
   },
   "guideMeetingStampStep": {
-    "message": "Press the panel's “Insert at top of page” button: the stamp text below goes in at the top of the original meeting notes, and “$mark$” is added to the start of their title automatically (if that does not work, copy and paste the stamp, and add the title mark by hand). Replace the link part of the stamp with the link to the copied page.",
+    "message": "Press the panel's “Insert at top of page” button: the stamp text below goes in at the top of the original meeting notes, and “$mark$” is added to the start of their title automatically (if part of it does not go in, add only what is missing by hand — copy and paste the stamp, or add the title mark). Replace the link part of the stamp with the link to the copied page.",
     "placeholders": {
       "mark": {
         "content": "$1"
