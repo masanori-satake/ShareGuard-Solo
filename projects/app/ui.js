@@ -285,9 +285,18 @@
 
       var steps = el(doc, "ol");
       steps.style.cssText = "margin:4px 0 8px;padding-left:22px;";
-      guide.steps.forEach(function (step) {
+      guide.steps.forEach(function (step, index) {
         var item = el(doc, "li", step);
         item.style.cssText = "margin:4px 0;";
+        if (index === guide.emphasisStepIndex) {
+          // The edit-lock recommendation sits late in a long
+          // procedure and was easy to skim past (real-machine
+          // feedback, 2026-12-10): bold it on a highlighted ground
+          // so it catches the eye. Wording unchanged.
+          item.style.cssText =
+            "margin:4px 0;font-weight:700;background:rgba(232,179,61,0.18);" +
+            "border-left:3px solid #e8b33d;padding:4px 6px;border-radius:2px;";
+        }
         steps.appendChild(item);
       });
       body.appendChild(steps);

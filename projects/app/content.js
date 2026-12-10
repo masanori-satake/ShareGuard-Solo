@@ -248,6 +248,15 @@
   // the DOM write (controlled-editor behaviour) therefore reads as
   // failure, not as a silent no-op.
   var STAMP_VERIFY_DELAY_MS = 400;
+  // Real-machine check (2026-12-10): the first press only focused
+  // the editor and inserted nothing; the second press inserted.
+  // Focus, caret placement, and insertText ran synchronously, so
+  // the insert landed before the editor's editing surface became
+  // active and was dropped. One press now waits for the focus to
+  // settle, inserts, verifies by reading back, and retries within
+  // the same press while the stamp is not there yet.
+  var STAMP_FOCUS_SETTLE_MS = 150;
+  var STAMP_MAX_ATTEMPTS = 3;
 
   function isExtensionUi(node) {
     return !!(
@@ -311,6 +320,45 @@
     return true;
   }
 
+  // After a verified insert, leave the caret just after the stamp
+  // so typing continues below it. On an empty page the editor
+  // otherwise snaps the caret back to the stamp's first character
+  // (real-machine check, 2026-12-10). Best effort only: if the
+  // stamp's last line cannot be located in a single text node, the
+  // selection is left as the editor set it.
+  function placeCaretAfterStamp(doc, editor, stampText) {
+    try {
+      var lines = String(stampText || "").split(/\r?\n/);
+      var lastLine = "";
+      for (var i = lines.length - 1; i >= 0; i--) {
+        if (lines[i].trim()) {
+          lastLine = lines[i].trim();
+          break;
+        }
+      }
+      if (!lastLine || !doc.createTreeWalker) return;
+      var walker = doc.createTreeWalker(editor, NodeFilter.SHOW_TEXT);
+      var node;
+      while ((node = walker.nextNode())) {
+        var at = node.nodeValue.indexOf(lastLine);
+        if (at >= 0) {
+          var range = doc.createRange();
+          range.setStart(node, at + lastLine.length);
+          range.collapse(true);
+          var selection = doc.getSelection && doc.getSelection();
+          if (selection) {
+            selection.removeAllRanges();
+            selection.addRange(range);
+          }
+          return;
+        }
+      }
+    } catch (e) {
+      // Caret placement must never turn a verified insert into a
+      // reported failure.
+    }
+  }
+
   // stampText is what gets inserted (as edited in the panel);
   // detectionText is the unedited stamp used to recognise an
   // existing one. They are kept apart so editing the stamp in the
@@ -339,38 +387,71 @@
       finish("failed");
       return;
     }
-    var headText = editorHeadText(editor);
-    if (
-      core.stampPresentNearTop(headText, detectionText) ||
-      core.stampPresentNearTop(headText, stampText)
-    ) {
+    function stampIsPresent() {
+      try {
+        var headText = editorHeadText(editor);
+        return (
+          core.stampPresentNearTop(headText, detectionText) ||
+          core.stampPresentNearTop(headText, stampText)
+        );
+      } catch (e) {
+        return false;
+      }
+    }
+    if (stampIsPresent()) {
       finish("already");
       return;
     }
-    try {
-      if (!placeCaretAtEditorStart(document, editor)) {
+    function attempt(number) {
+      try {
+        if (!placeCaretAtEditorStart(document, editor)) {
+          finish("failed");
+          return;
+        }
+      } catch (e) {
         finish("failed");
         return;
       }
-      // execCommand insertText is the path rich-text editors are
-      // built to receive: Chromium fires beforeinput/input for it,
-      // so framework editors can apply it to their model. Its
-      // return value is not trusted either way — the read-back
-      // below is the verdict.
-      document.execCommand("insertText", false, insertText);
-    } catch (e) {
-      finish("failed");
-      return;
+      // Let the focus settle before inserting: inserting in the
+      // same synchronous turn as the focus is what made the first
+      // press a focus-only no-op on the real editor.
+      setTimeout(function () {
+        // Re-check before writing: a previous attempt may have
+        // landed late, and inserting again would duplicate it.
+        if (stampIsPresent()) {
+          placeCaretAfterStamp(document, editor, stampText);
+          finish("inserted");
+          return;
+        }
+        try {
+          // execCommand insertText is the path rich-text editors
+          // are built to receive: Chromium fires beforeinput/input
+          // for it, so framework editors can apply it to their
+          // model. Its return value is not trusted either way —
+          // the read-back below is the verdict.
+          document.execCommand("insertText", false, insertText);
+        } catch (e) {
+          finish("failed");
+          return;
+        }
+        setTimeout(function () {
+          var outcome = core.stampAttemptOutcome(
+            stampIsPresent(),
+            number,
+            STAMP_MAX_ATTEMPTS,
+          );
+          if (outcome === "inserted") {
+            placeCaretAfterStamp(document, editor, stampText);
+            finish("inserted");
+          } else if (outcome === "retry") {
+            attempt(number + 1);
+          } else {
+            finish("failed");
+          }
+        }, STAMP_VERIFY_DELAY_MS);
+      }, STAMP_FOCUS_SETTLE_MS);
     }
-    setTimeout(function () {
-      var present = false;
-      try {
-        present = core.stampPresentNearTop(editorHeadText(editor), stampText);
-      } catch (e) {
-        present = false;
-      }
-      finish(present ? "inserted" : "failed");
-    }, STAMP_VERIFY_DELAY_MS);
+    attempt(1);
   }
 
   function onMoveGuide(verdict) {
