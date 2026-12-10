@@ -21,6 +21,7 @@ const {
   stampPresentNearTop,
   buildStampInsertText,
   stampAttemptOutcome,
+  titleMarkPresent,
   summarizeInventory,
 } = ctx.ShareGuardCore;
 
@@ -260,7 +261,7 @@ test("move guide: page steps use the tree row copy item, never add", () => {
   assert.match(steps, /元ページは削除しません/);
   // Edit lock right after stamping, named apart from the sharing
   // permission change: copy -> confirm master -> stamp -> lock.
-  const stampAt = steps.indexOf("刻印文を入れます");
+  const stampAt = steps.indexOf("刻印文が入り");
   const editLockAt = steps.indexOf(
     "「ページをロックする」を選び、すぐに編集を止めます",
   );
@@ -305,7 +306,7 @@ test("move guide: meeting note is an honest manual copy, source kept", () => {
   const steps = g.steps.join("\n");
   assert.match(steps, /「プロジェクト共有ワークスペース」に新しいページ/);
   assert.match(steps, /内容を新しいページへコピー/);
-  assert.match(steps, /元の会議メモのタイトル先頭に「【複製済み】」/);
+  assert.match(steps, /タイトル先頭に「【複製済み】」も自動で付きます/);
   assert.match(steps, /元の会議メモの編集を止めます/);
   assert.match(
     steps,
@@ -381,9 +382,11 @@ test("move guide: wording promises copying, never a move operation", () => {
     });
     const text = [g.title, g.intro, g.caution || "", ...g.steps].join("\n");
     assert.doesNotMatch(text, /移す|移して|へ移動|移動先/);
-    // The stamp step names the insert button and its copy fallback.
+    // The stamp step names the insert button, the automatic title
+    // mark, and the copy/manual fallback (0.8.9 wording).
     assert.match(text, /「ページの先頭に挿入」/);
-    assert.match(text, /入らない場合はコピーして貼ってください/);
+    assert.match(text, /自動で付きます/);
+    assert.match(text, /入らない場合は刻印文をコピーして貼り/);
   }
   const page = buildMoveGuide({
     surface: "loop-page",
@@ -519,8 +522,11 @@ test("move guide: detection text is the unedited stamp", () => {
   assert.equal(g.stampDetectionText, g.stampText);
 });
 
-test("stamp insert text: trimmed stamp plus a separating blank line", () => {
-  assert.equal(buildStampInsertText("  刻印文です。\n"), "刻印文です。\n\n");
+test("stamp insert text: trimmed stamp, paragraph break added at insert", () => {
+  // No trailing blank lines are baked in: content.js ends the
+  // insert with insertParagraph so the stamp is its own paragraph
+  // (2026-12-10: plain newlines ran into the following text).
+  assert.equal(buildStampInsertText("  刻印文です。\n"), "刻印文です。");
   assert.equal(buildStampInsertText(""), null);
   assert.equal(buildStampInsertText("  \n "), null);
   assert.equal(buildStampInsertText(null), null);
@@ -604,5 +610,33 @@ test("inventory: empty or missing input -> empty summary", () => {
     assert.equal(s.partial, false);
     // items was built inside the vm realm, so compare via JSON round-trip.
     assert.deepEqual(JSON.parse(JSON.stringify(s.items)), []);
+  }
+});
+
+test("title mark: present only at the very start of the title", () => {
+  assert.equal(titleMarkPresent("【複製済み】週次定例", "【複製済み】"), true);
+  assert.equal(
+    titleMarkPresent("  【複製済み】週次定例", "【複製済み】"),
+    true,
+  );
+  assert.equal(titleMarkPresent("週次定例【複製済み】", "【複製済み】"), false);
+  assert.equal(titleMarkPresent("週次定例", "【複製済み】"), false);
+  assert.equal(titleMarkPresent("", "【複製済み】"), false);
+  assert.equal(titleMarkPresent(null, "【複製済み】"), false);
+  assert.equal(titleMarkPresent("【複製済み】週次定例", ""), false);
+  assert.equal(titleMarkPresent("[Copied] Weekly", "[Copied]"), true);
+});
+
+test("move guide: stamp step says the title mark is automatic", () => {
+  for (const surface of ["loop-page", "meeting-note"]) {
+    const g = buildMoveGuide({
+      surface,
+      destination: moveDestination,
+      date: "2026-12-10",
+    });
+    const step = g.steps.find((s) => s.includes("ページの先頭に挿入"));
+    assert.ok(step, surface);
+    assert.match(step, /自動で付きます/);
+    assert.match(step, /手作業で付けてください/);
   }
 });

@@ -420,7 +420,7 @@ test("Loop home -> surface loop-home only", () => {
 
 test("adapter identity is the personal profile", () => {
   assert.equal(loop.name, "loop-personal");
-  assert.equal(loop.version, "0.3.0");
+  assert.equal(loop.version, "0.4.0");
 });
 
 // --- meeting notes (work tenant, 2026-12-07) ------------------------------
@@ -715,4 +715,119 @@ test("shared-locations flyout heading matches in Japanese and English", () => {
   // A near-miss heading is not the flyout: no signal, not a guess.
   const { raw } = loop.readSignals(flyoutDoc("Shared"));
   assert.equal(raw.sharedLocations, null);
+});
+
+// --- Title field identification (0.8.9) ---
+// The title mark is applied automatically, so the adapter must find
+// the title field — defensively, since its exact DOM shape is
+// unmeasured: confident candidates in order, ambiguity yields null
+// (the panel then asks for the mark by hand).
+
+function editable({
+  tag = "DIV",
+  text = "",
+  ariaLabel = null,
+  role = null,
+  contenteditable = "true",
+} = {}) {
+  return {
+    tagName: tag,
+    textContent: text,
+    innerText: text,
+    isContentEditable: contenteditable !== null,
+    closest: () => null,
+    getAttribute(name) {
+      if (name === "aria-label") return ariaLabel;
+      if (name === "role") return role;
+      if (name === "contenteditable") return contenteditable;
+      return null;
+    },
+  };
+}
+
+function titleDoc({ textboxes = [], editables = [], headings = [] } = {}) {
+  return {
+    location: { href: "" },
+    URL: "",
+    title: "",
+    querySelectorAll(selector) {
+      if (selector === '[role="textbox"]') return textboxes;
+      if (selector.startsWith("input")) return editables;
+      if (selector.includes("h1")) return headings;
+      return [];
+    },
+  };
+}
+
+test("title field: verified タイトル textbox landmark wins", () => {
+  const field = editable({
+    text: "週次定例",
+    ariaLabel: "タイトル",
+    role: "textbox",
+  });
+  const body = editable({ text: "週次定例", ariaLabel: "ページ本文" });
+  const found = loop.findTitleField(
+    titleDoc({ textboxes: [field], editables: [field, body] }),
+    "週次定例",
+  );
+  assert.equal(found.element, field);
+  assert.equal(found.via, "textbox-label");
+});
+
+test("title field: aria-label naming the title, search excluded", () => {
+  const search = editable({ text: "", ariaLabel: "タイトルを検索" });
+  const field = editable({ text: "週次定例", ariaLabel: "ページのタイトル" });
+  const found = loop.findTitleField(
+    titleDoc({ editables: [search, field] }),
+    "週次定例",
+  );
+  assert.equal(found.element, field);
+  assert.equal(found.via, "aria-label");
+});
+
+test("title field: editable heading carrying the page title", () => {
+  const heading = editable({ tag: "H1", text: "週次定例" });
+  const body = editable({ text: "本文です" });
+  const found = loop.findTitleField(
+    titleDoc({ editables: [heading, body], headings: [heading] }),
+    "週次定例",
+  );
+  assert.equal(found.element, heading);
+  assert.equal(found.via, "heading-text");
+});
+
+test("title field: single editable with exactly the page title", () => {
+  const field = editable({ text: "週次定例" });
+  const body = editable({ text: "週次定例の本文がここに続きます" });
+  const found = loop.findTitleField(
+    titleDoc({ editables: [field, body] }),
+    "週次定例",
+  );
+  assert.equal(found.element, field);
+  assert.equal(found.via, "title-text");
+});
+
+test("title field: ambiguity or no candidate yields null, never a guess", () => {
+  const a = editable({ text: "週次定例" });
+  const b = editable({ text: "週次定例" });
+  assert.equal(
+    loop.findTitleField(titleDoc({ editables: [a, b] }), "週次定例"),
+    null,
+  );
+  assert.equal(loop.findTitleField(titleDoc({}), "週次定例"), null);
+  assert.equal(loop.findTitleField(titleDoc({ editables: [a] }), ""), null);
+  // A non-editable title lookalike is never written into.
+  const frozen = editable({
+    text: "週次定例",
+    ariaLabel: "タイトル",
+    role: "textbox",
+    contenteditable: null,
+  });
+  assert.equal(
+    loop.findTitleField(
+      titleDoc({ textboxes: [frozen], editables: [] }),
+      "週次定例",
+    ),
+    null,
+  );
 });

@@ -329,6 +329,124 @@
     return typeof doc.title === "string" && doc.title ? doc.title : null;
   }
 
+  // The page title FIELD, for applying the 【複製済み】 title mark
+  // automatically (user choice, 2026-12-10). Its exact DOM shape is
+  // unmeasured — only the "タイトル" textbox landmark above is
+  // verified — so candidates are tried in order of confidence and
+  // anything ambiguous yields null (the caller then asks for the
+  // mark to be added by hand; writing into the wrong field would
+  // be far worse than not writing):
+  //   1. a [role="textbox"] labelled exactly "タイトル"/"Title"
+  //      (the verified landmark), when it is editable;
+  //   2. an editable element whose aria-label names the title
+  //      (contains タイトル / the word "title", never search);
+  //   3. an editable heading whose text is the page title;
+  //   4. the single editable element whose text is exactly the
+  //      page title (two or more matches: give up).
+  // "Editable" means input/textarea or contenteditable. Extension
+  // UI and over-long text (the body editor) never qualify. The
+  // returned "via" names the candidate that matched, so diagnostics
+  // can show how the field was identified on a real page.
+  function isEditableField(node) {
+    if (!node) return false;
+    var tag =
+      typeof node.tagName === "string" ? node.tagName.toUpperCase() : "";
+    if (tag === "INPUT" || tag === "TEXTAREA") return true;
+    if (node.isContentEditable === true) return true;
+    if (typeof node.getAttribute === "function") {
+      var ce = node.getAttribute("contenteditable");
+      if (ce === "" || ce === "true" || ce === "plaintext-only") return true;
+    }
+    return false;
+  }
+
+  function fieldLabel(node) {
+    return node && typeof node.getAttribute === "function"
+      ? node.getAttribute("aria-label") || ""
+      : "";
+  }
+
+  function fieldText(node) {
+    if (!node) return "";
+    if (typeof node.value === "string") return node.value;
+    var text =
+      typeof node.innerText === "string"
+        ? node.innerText
+        : node.textContent || "";
+    return text;
+  }
+
+  function isExtensionUiNode(node) {
+    return !!(
+      node &&
+      typeof node.closest === "function" &&
+      node.closest('[id^="shareguard-"]')
+    );
+  }
+
+  function titleFieldCandidate(node, via) {
+    if (!node || isExtensionUiNode(node) || !isEditableField(node)) {
+      return null;
+    }
+    // The body dwarfs a title; a long text is never the title field.
+    if (normalizeText(fieldText(node)).length > 300) return null;
+    return { element: node, via: via };
+  }
+
+  function findTitleField(doc, pageTitle) {
+    var boxes = queryAll(doc, '[role="textbox"]');
+    for (var i = 0; i < boxes.length; i++) {
+      var label = fieldLabel(boxes[i]);
+      if (label === "タイトル" || /^title$/i.test(label)) {
+        var exact = titleFieldCandidate(boxes[i], "textbox-label");
+        if (exact) return exact;
+      }
+    }
+    var editables = queryAll(
+      doc,
+      'input, textarea, [contenteditable="true"], [contenteditable=""], ' +
+        '[contenteditable="plaintext-only"]',
+    );
+    for (var j = 0; j < editables.length; j++) {
+      var aria = fieldLabel(editables[j]);
+      if (
+        aria &&
+        (aria.indexOf("タイトル") >= 0 || /\btitle\b/i.test(aria)) &&
+        !/検索|search/i.test(aria)
+      ) {
+        var labelled = titleFieldCandidate(editables[j], "aria-label");
+        if (labelled) return labelled;
+      }
+    }
+    var wanted = normalizeText(pageTitle || "");
+    if (!wanted) return null;
+    var headings = queryAll(doc, 'h1, h2, [role="heading"]');
+    var headingMatches = [];
+    for (var k = 0; k < headings.length; k++) {
+      if (normalizeText(fieldText(headings[k])) === wanted) {
+        var heading = titleFieldCandidate(headings[k], "heading-text");
+        if (heading) headingMatches.push(heading);
+      }
+    }
+    if (headingMatches.length === 1) return headingMatches[0];
+    if (headingMatches.length > 1) return null;
+    var textMatches = [];
+    for (var m = 0; m < editables.length; m++) {
+      if (normalizeText(fieldText(editables[m])) === wanted) {
+        var byText = titleFieldCandidate(editables[m], "title-text");
+        if (byText) textMatches.push(byText);
+      }
+    }
+    return textMatches.length === 1 ? textMatches[0] : null;
+  }
+
+  // Diagnostics form of findTitleField: how (or whether) the title
+  // field was identified, without the element itself.
+  function describeTitleField(doc, pageTitle) {
+    var found = findTitleField(doc, pageTitle);
+    return found ? { via: found.via } : null;
+  }
+
   // The shared-locations flyout ("共有場所" / "Shared locations"),
   // read only when it is already open. Returns the shared-location
   // labels, or null when the flyout is not open. The heading is an
@@ -550,6 +668,7 @@
       addToWorkspaceButton: addToWorkspace,
       workspaceName: hasWorkspace ? findWorkspaceName(buttons) : null,
       pageTitle: findPageTitle(doc),
+      titleField: describeTitleField(doc, findPageTitle(doc)),
       sharedLocations: readSharedLocations(doc),
     };
     return { signals: signals, raw: raw };
@@ -558,15 +677,17 @@
   global.ShareGuardAdapters = global.ShareGuardAdapters || {};
   global.ShareGuardAdapters.loop = {
     name: "loop-personal",
-    version: "0.3.0",
+    version: "0.4.0",
     readSignals: readSignals,
     readInventory: readInventory,
+    findTitleField: findTitleField,
     internals: {
       decodePageUrl: decodePageUrl,
       parseMemberCount: parseMemberCount,
       classifySurface: classifySurface,
       meetingNotesShape: meetingNotesShape,
       urlHost: urlHost,
+      findTitleField: findTitleField,
     },
   };
 })(typeof globalThis !== "undefined" ? globalThis : this);

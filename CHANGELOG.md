@@ -3,6 +3,16 @@
 All notable changes to ShareGuard-Solo are documented here.
 このプロジェクトの notable な変更はここに記録します。
 
+## [0.8.9] - 2026-12-10
+
+### English
+
+- The "Insert at top of page" press now also adds the title mark ("[Copied]" / 【複製済み】) to the start of the page title automatically, and the stamp stands as its own paragraph. A real-machine check of 0.8.8 (2026-12-10) found the stamp inserting on the first press, but the title mark — until now a manual step in the procedure — was not there, and text typed after the stamp ran into it instead of forming a separate paragraph/component. The title field's exact DOM shape is unmeasured, so the Loop adapter (now 0.4.0) identifies it defensively, in order of confidence: the verified "タイトル"/"Title" textbox landmark, an editable element whose aria-label names the title, an editable heading carrying the page title, or the single editable element whose text is exactly the page title; ambiguity or no candidate means nothing is written, and the panel then asks for the mark to be added by hand. Which candidate matched is shown in diagnostics as `titleField`. The mark is never doubled, pressing the button on an already-stamped page still completes a missing mark, and a title-mark failure never fails the stamp — the panel reports both outcomes. The stamp insert now ends with the editor's own paragraph break (`insertParagraph`) instead of baked-in blank lines, and the caret steps to the following paragraph; where an editor ignores the break, the stamp still lands and only the separation is lost. The procedure's stamp step now says the mark is added automatically, with the copy/manual fallback kept. Seven unit tests pin the title-mark guard, the automatic-mark wording, and the title-field candidates including the ambiguous case (145 tests in total). No store submission for this version.
+
+### 日本語
+
+- 「ページの先頭に挿入」の押下で、タイトル先頭への印（【複製済み】／[Copied]）も自動で付くようになり、刻印文は独立した段落として入るようになった。0.8.8 の実機確認（2026-12-10）で、刻印文は1回目の押下で入るようになった一方、従来は手順文で手作業案内だったタイトルの印は付いておらず、刻印文の後に書いた文章も段落（コンポーネント）として分かれず地続きになることが分かった。タイトル欄の正確な DOM 形状は未実測のため、Loop アダプタ（0.4.0）は確信の高い順に防御的に特定する。確認済みの「タイトル」／"Title" テキストボックス、aria-label がタイトルを名指しする編集可能要素、ページタイトルを持つ編集可能な見出し、テキストがページタイトルとちょうど一致する唯一の編集可能要素の順で、曖昧な場合や候補が無い場合は何も書かず、パネルが手作業で付けるよう案内する。どの候補で特定したかは診断表示に `titleField` として出る。印は二重に付けず、刻印済みのページでボタンを押しても不足している印だけを補い、タイトル印の失敗が刻印文の失敗になることはない。パネルは両方の結果を表示する。刻印文の挿入は、埋め込んだ空行ではなくエディタ自身の段落区切り（`insertParagraph`）で終えるようにし、キャレットは次の段落へ進む。段落区切りを無視するエディタでは、刻印文自体は入り、分離だけが失われる。手順の刻印ステップは、印が自動で付く旨に書き換え、コピー／手作業の fallback は残した。タイトル印の二重防止、自動付与の手順文、曖昧な場合を含むタイトル欄候補を固定する単体テストを7件追加した（テスト合計145件）。この版はストアへ提出しない。
+
 ## [0.8.8] - 2026-12-10
 
 ### English
