@@ -328,22 +328,38 @@
   // selection is left as the editor set it.
   function placeCaretAfterStamp(doc, editor, stampText) {
     try {
-      var lines = String(stampText || "").split(/\r?\n/);
-      var lastLine = "";
-      for (var i = lines.length - 1; i >= 0; i--) {
-        if (lines[i].trim()) {
-          lastLine = lines[i].trim();
-          break;
-        }
-      }
-      if (!lastLine || !doc.createTreeWalker) return;
+      var lines = String(stampText || "")
+        .split(/\r?\n/)
+        .map(function (line) {
+          return line.trim();
+        })
+        .filter(Boolean);
+      if (!lines.length || !doc.createTreeWalker) return;
+      var headLine = lines[0];
+      var lastLine = lines[lines.length - 1];
+      // Concatenate the editor's text nodes so positions can be
+      // compared across nodes, remembering where each node starts.
+      var nodes = [];
+      var text = "";
       var walker = doc.createTreeWalker(editor, NodeFilter.SHOW_TEXT);
       var node;
       while ((node = walker.nextNode())) {
-        var at = node.nodeValue.indexOf(lastLine);
-        if (at >= 0) {
+        nodes.push({ node: node, start: text.length });
+        text += node.nodeValue;
+      }
+      // Anchor on the stamp's first line, then take the last line
+      // at or after it: the last line's words may also occur inside
+      // the first line, and the body's later text must not win.
+      var headAt = text.indexOf(headLine);
+      if (headAt < 0) return;
+      var lastAt = text.indexOf(lastLine, headAt + headLine.length);
+      if (lastAt < 0) lastAt = headAt + headLine.length - lastLine.length;
+      if (lastAt < headAt) return;
+      var caretAt = lastAt + lastLine.length;
+      for (var i = nodes.length - 1; i >= 0; i--) {
+        if (caretAt >= nodes[i].start) {
           var range = doc.createRange();
-          range.setStart(node, at + lastLine.length);
+          range.setStart(nodes[i].node, caretAt - nodes[i].start);
           range.collapse(true);
           var selection = doc.getSelection && doc.getSelection();
           if (selection) {
