@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="ja">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>プライバシーポリシー - ShareGuard-Solo</title>
+    <title>Privacy Policy / プライバシーポリシー - ShareGuard-Solo</title>
     <style>
       :root {
         --md-sys-color-primary: #0d8f9f;
@@ -38,48 +38,258 @@
   </head>
   <body>
     <main>
-      <h1>プライバシーポリシー</h1>
+      <h1>Privacy Policy / プライバシーポリシー</h1>
       <p>
-        ShareGuard-Solo（以下「本拡張機能」）は、ユーザーのプライバシーを最優先に設計されています。本拡張機能の検出と警告は、すべてユーザーのブラウザの中で完結します。
+        Extension: ShareGuard-Solo<br />
+        Last updated: 2026-12-20<br />
+        Developer: masanori-satake
       </p>
 
-      <h2>1. データの収集と利用</h2>
+      <h2>English</h2>
+
+      <h3>1. Basic policy</h3>
       <p>
-        本拡張機能は、Microsoft Loop
-        のページ上で、紛失リスクの判定に必要な信号（ページの保存場所の種類、共有の開始操作、ページ一覧のタイトルと種別など）だけを読み取ります。読み取った内容が外部に送信されたり、拡張機能側に台帳として蓄積されたりすることはありません。保存するのは、ユーザーの設定（コピー先リスト、診断モードや棚卸しボタンの表示設定など）だけです。
+        The developer does not collect user data through this extension.
+        Detection and warning happen inside your browser. There is no telemetry,
+        analytics, tracking, advertising, or crash reporting, and there is no
+        developer-operated or relay server that receives your data. The single
+        network access the extension can make is the optional
+        organisation-settings fetch described in section 3, to a destination you
+        register yourself.
       </p>
 
-      <h2>2. 保存場所</h2>
+      <h3>2. Data handled and where it is stored</h3>
       <p>
-        設定はすべてブラウザのローカルストレージ（chrome.storage.local）に保存され、同期されることはありません。組織設定の取得に使う
-        Web Access Token
-        も、ローカルストレージにのみ保存されます。トークンは設定の書き出し（エクスポート）には含まれず、画面にも値が表示されることはありません。
+        On Microsoft Loop pages, the extension reads only the signals it needs
+        to judge loss risk: the kind of storage a page lives in (from the page
+        URL and on-screen landmarks such as the member-count and
+        workspace-connection buttons), the start of a sharing action, the page
+        title, and — for the inventory — the titles and types in the page tree.
+        Nothing it reads is sent anywhere or accumulated in an extension-side
+        ledger; page state lives on the pages themselves. When you press the
+        stamp-insert button, the stamp text and title mark are written into that
+        page itself, and copying the stamp writes it to your clipboard; both
+        happen only on your button press.
+      </p>
+      <p>
+        What is stored is only your own settings, all in
+        <code>chrome.storage.local</code> on your device and never synced
+        through <code>chrome.storage.sync</code> (no IndexedDB is used): your
+        preferences (diagnostics mode, inventory-button visibility, your own
+        copy destinations, organisation destinations you hid, and the last
+        destination you used); the organisation settings imported from a file or
+        fetched from a registered URL, with their source and fetch times and any
+        fetch error; the authoring draft of a distributed settings file; and, if
+        you set one, the Web Access Token for the registered settings URL. The
+        token is kept in a separate record, is never included in a settings
+        export, and its value is never shown on screen.
       </p>
 
-      <h2>3. 外部通信について</h2>
+      <h3>3. External transmission</h3>
       <p>
-        既定では、本拡張機能は外部と通信しません。唯一の例外は、ユーザーが任意で登録した組織設定
-        URL
-        からの設定ファイルの取得です。登録時にそのサイトへのアクセス許可を確認し、登録後は12時間ごとに再取得します。取得の際には、サインイン済みセッション（Cookie）と、設定していればその
-        URL
-        専用のトークンが、その取得先にのみ送られます。リダイレクトは追跡しないため、トークンが別の送信先へ渡ることはありません。アクセス解析（Google
-        Analytics
-        等）や広告ネットワーク、クラッシュレポート送信などのトラッキングは一切含まれていません。
+        By default, the extension makes no network requests. The single
+        exception is fetching the organisation settings file from an HTTPS URL
+        you optionally register yourself on the options page. Registering a URL
+        asks for access permission for that origin only (see section 4); after
+        registration the file is refetched so that successful fetches are never
+        more than 12 hours apart, and also when you press the refetch button. A
+        fetch sends your signed-in session (cookies) and, when you have set one
+        for that exact URL, its Web Access Token in the
+        <code>Authorization</code> header — to that destination only. Redirects
+        are never followed, so a token can never travel to a different
+        destination. The fetched settings are validated before use, and a failed
+        fetch keeps the previous settings. No page content, page titles, or
+        detection results are included in this request, and nothing is sent to
+        the developer.
       </p>
 
-      <h2>4. 権限の利用について</h2>
+      <h3>4. Permissions and why they are used</h3>
+      <ul>
+        <li>
+          <strong>storage</strong>: to save the settings and token described in
+          section 2 in <code>chrome.storage.local</code>.
+        </li>
+        <li>
+          <strong>alarms</strong>: to check hourly whether the registered
+          organisation-settings URL is due for its refetch.
+        </li>
+        <li>
+          <strong>Content script on Microsoft Loop domains</strong>
+          (<code>loop.cloud.microsoft</code>,
+          <code>loop.cloud.microsoft.com</code>,
+          <code>loop.microsoft.com</code>): to read the detection signals on
+          those pages and show the banner, inventory, and guidance panel there.
+          The extension does not run on other sites.
+        </li>
+        <li>
+          <strong>optional_host_permissions</strong>
+          (<code>https://*/*</code>, optional): no site access is granted at
+          install time. Access is requested only when you register an
+          organisation-settings URL, and only for that URL's origin, so the
+          settings file can be fetched from it.
+        </li>
+      </ul>
+
+      <h3>5. Retention and deletion</h3>
       <p>
-        本拡張機能は、Microsoft Loop
-        のドメインでのみ動作します。組織設定の取得先へのアクセス権限は、ユーザーが
-        URL
-        を登録するときに、その取得先についてだけ確認します。権限は上記の目的以外には使用されません。
+        Stored settings, organisation settings, the authoring draft, and the
+        token stay in <code>chrome.storage.local</code> until you delete them
+        (the token has its own delete button on the options page), uninstall the
+        extension, or clear the extension's data in your browser. Because
+        nothing is synced, there is no synced copy to delete. Marks the
+        extension wrote into a Loop page at your request (the stamp and title
+        mark) are part of that page and remain until you edit the page. Settings
+        files you export never contain the token and are under your own control.
       </p>
 
-      <h2>5. 免責事項</h2>
+      <h3>6. Disclosure to third parties</h3>
       <p>
-        本拡張機能の利用により生じたいかなる損害についても、開発者は一切の責任を負いません。自己責任でご利用ください。
+        The developer does not provide, sell, or share your data with any third
+        party, and there is no relay server. The only data that leaves your
+        browser is the settings-file request in section 3 — your session cookies
+        for that destination and, if set, that URL's token — sent directly to
+        the destination you registered.
       </p>
 
+      <h3>7. Changes to this policy</h3>
+      <p>
+        If this policy changes, the updated text will be published on this page
+        and the last-updated date above will be revised.
+      </p>
+
+      <h3>8. Contact</h3>
+      <p>
+        For questions, please use the
+        <a href="https://github.com/masanori-satake/ShareGuard-Solo/issues"
+          >GitHub repository issues</a
+        >.
+      </p>
+
+      <h3>Disclaimer</h3>
+      <p>
+        The developer accepts no liability for any damage arising from the use
+        of the extension. Use it at your own risk.
+      </p>
+
+      <hr />
+
+      <h2>日本語</h2>
+
+      <h3>1. 基本方針</h3>
+      <p>
+        開発者は、本拡張機能を通じてユーザーデータを収集しません。
+        検出と警告はブラウザの中で完結します。テレメトリ、
+        アクセス解析、追跡、広告、クラッシュレポート送信は一切なく、
+        データを受け取る開発者運営のサーバーや中継サーバーも
+        ありません。本拡張機能が行いうる外部通信は、第3節で述べる、
+        利用者が任意で登録した取得先からの組織設定の取得だけです。
+      </p>
+
+      <h3>2. 扱うデータと保存場所</h3>
+      <p>
+        Microsoft Loop
+        のページ上で、本拡張機能は紛失リスクの判定に必要な信号だけを
+        読み取ります。ページの保存場所の種類（ページ URL と、
+        メンバー数ボタンやワークスペース接続ボタンなどの画面上の
+        目印から判定します）、共有の開始操作、ページタイトル、
+        そして棚卸しのためのページ一覧（ツリー）のタイトルと種別です。
+        読み取った内容が外部に送信されたり、拡張機能側に台帳として
+        蓄積されたりすることはありません。状態はページ自身に集約
+        されます。刻印文の挿入ボタンを押したときは、刻印文と
+        タイトルの印がそのページ自身へ書き込まれ、刻印文のコピーは
+        クリップボードへ書き込みます。どちらも利用者のボタン操作の
+        ときだけです。
+      </p>
+      <p>
+        保存するのは利用者自身の設定だけで、すべて端末内の
+        <code>chrome.storage.local</code> に置かれ、
+        <code>chrome.storage.sync</code> による同期は行いません （IndexedDB
+        も使用しません）。具体的には、個人の設定
+        （診断モード、棚卸しボタンの表示設定、自分のコピー先、
+        非表示にした組織のコピー先、前回使ったコピー先）、
+        ファイルから読み込んだ、または登録 URL から取得した組織設定
+        （取得元、取得時刻、取得エラー情報を含みます）、配布用
+        設定ファイルの下書き、そして設定した場合の、登録した 設定 URL 専用の Web
+        Access Token です。トークンは設定とは
+        別の記録に置かれ、設定の書き出しに含まれることはなく、
+        画面に値が表示されることもありません。
+      </p>
+
+      <h3>3. 外部送信</h3>
+      <p>
+        既定では、本拡張機能は外部と通信しません。唯一の例外は、
+        利用者が設定画面で任意に登録した HTTPS URL からの
+        組織設定ファイルの取得です。URL の登録時に、その取得先の
+        オリジンについてだけアクセス許可を確認します（第4節）。
+        登録後は、取得成功の間隔が12時間を超えないよう自動で
+        再取得し、再取得ボタンを押したときにも取得します。
+        取得の際には、サインイン済みセッション（Cookie）と、 その URL
+        専用に設定していれば Web Access Token が
+        <code>Authorization</code> ヘッダーで、その取得先にのみ
+        送られます。リダイレクトは追跡しないため、トークンが別の
+        送信先へ渡ることはありません。取得した設定は検証してから
+        使い、取得に失敗したときは前回の設定を保持します。
+        このリクエストにページの内容、ページタイトル、検出結果が
+        含まれることはなく、開発者へ送られるものもありません。
+      </p>
+
+      <h3>4. 権限の利用目的</h3>
+      <ul>
+        <li>
+          <strong>storage</strong>: 第2節の設定とトークンを
+          <code>chrome.storage.local</code>
+          に保存するため。
+        </li>
+        <li>
+          <strong>alarms</strong>: 登録した組織設定 URL
+          の再取得時期が来たかを1時間ごとに 確認するため。
+        </li>
+        <li>
+          <strong>Microsoft Loop ドメインへのコンテンツスクリプト</strong>
+          （<code>loop.cloud.microsoft</code>、
+          <code>loop.cloud.microsoft.com</code>、
+          <code>loop.microsoft.com</code>）:
+          それらのページで検出信号を読み取り、バナー、棚卸し、
+          案内パネルを表示するため。本拡張機能は他のサイトでは 動作しません。
+        </li>
+        <li>
+          <strong>optional_host_permissions</strong>
+          （<code>https://*/*</code>、任意）:
+          インストール時点でサイトへのアクセス権限は付与されません。 組織設定
+          URL を登録するときに、その URL のオリジンに
+          ついてだけ、設定ファイルを取得できるよう許可を確認します。
+        </li>
+      </ul>
+
+      <h3>5. 保持と削除</h3>
+      <p>
+        保存された設定、組織設定、下書き、トークンは、削除するか
+        （トークンには設定画面に削除ボタンがあります）、
+        本拡張機能をアンインストールするか、ブラウザで本拡張機能の
+        データを消去するまで、<code>chrome.storage.local</code> に
+        残ります。同期は行わないため、同期先のコピーを消す必要は
+        ありません。利用者の操作で Loop ページへ書き込んだ印
+        （刻印文とタイトルの印）はそのページの一部であり、
+        ページを編集するまで残ります。書き出した設定ファイルに
+        トークンが含まれることはなく、ファイルは利用者自身の 管理下にあります。
+      </p>
+
+      <h3>6. 第三者提供</h3>
+      <p>
+        開発者がユーザーデータを第三者へ提供・販売・共有することは
+        なく、中継サーバーもありません。ブラウザの外へ出るのは
+        第3節の設定ファイル取得のリクエスト（その取得先向けの セッション Cookie
+        と、設定していればその URL 専用の
+        トークン）だけで、利用者が登録した取得先へ直接送られます。
+      </p>
+
+      <h3>7. ポリシーの変更</h3>
+      <p>
+        本ポリシーを変更する場合は、本ページの本文を更新し、
+        冒頭の最終更新日を改めます。
+      </p>
+
+      <h3>8. 問い合わせ</h3>
       <p>
         お問い合わせは、<a
           href="https://github.com/masanori-satake/ShareGuard-Solo/issues"
@@ -87,66 +297,10 @@
         >よりお願いいたします。
       </p>
 
-      <hr />
-
-      <h1>Privacy Policy</h1>
+      <h3>免責事項</h3>
       <p>
-        ShareGuard-Solo (the "Extension") is designed with user privacy as its
-        top priority. All detection and warning happens entirely inside your
-        browser.
-      </p>
-
-      <h2>1. Data collection and use</h2>
-      <p>
-        On Microsoft Loop pages, the Extension reads only the signals it needs
-        to judge loss risk (the kind of storage a page lives in, the start of a
-        sharing action, and the titles and types in the page tree). Nothing it
-        reads is sent anywhere or accumulated in an extension-side ledger. The
-        only data stored is your own settings (the destination list, diagnostics
-        and inventory-button preferences, and the like).
-      </p>
-
-      <h2>2. Where data is stored</h2>
-      <p>
-        All settings are stored in the browser's local storage
-        (chrome.storage.local) and are never synced. A Web Access Token used to
-        fetch organisation settings is also kept only in local storage; it is
-        never included in a settings export, and its value is never shown on
-        screen.
-      </p>
-
-      <h2>3. Network access</h2>
-      <p>
-        By default, the Extension makes no network requests. The single
-        exception is fetching the settings file from an organisation-settings
-        URL you optionally register yourself. Access to that site is confirmed
-        when you register it, and the file is refetched every 12 hours. A fetch
-        sends your signed-in session (cookies) and, when you have set one, that
-        URL's access token — to that destination only. Redirects are never
-        followed, so a token can never travel to a different destination. There
-        is no tracking of any kind: no analytics (such as Google Analytics), no
-        advertising networks, and no crash reporting.
-      </p>
-
-      <h2>4. Permissions</h2>
-      <p>
-        The Extension runs only on Microsoft Loop domains. Access to an
-        organisation-settings destination is requested only for that
-        destination, when you register its URL. Permissions are used for no
-        purpose other than those described above.
-      </p>
-
-      <h2>5. Disclaimer</h2>
-      <p>
-        The developer accepts no liability for any damage arising from the use
-        of the Extension. Use it at your own risk.
-      </p>
-
-      <p>
-        For questions, please use the
-        <a href="https://github.com/masanori-satake/ShareGuard-Solo/issues"
-          >GitHub repository issues</a
-        >.
+        本拡張機能の利用により生じたいかなる損害についても、
+        開発者は一切の責任を負いません。自己責任でご利用ください。
       </p>
     </main>
     <footer>&copy; 2026 Masanori SATAKE</footer>
