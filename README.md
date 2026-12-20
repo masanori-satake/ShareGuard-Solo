@@ -1,8 +1,8 @@
 # ShareGuard-Solo
 
-[![version](https://img.shields.io/badge/version-0.8.9-blue)](projects/app/manifest.json)
+[![version](https://img.shields.io/badge/version-0.8.10-blue)](projects/app/manifest.json)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
-[![Privacy: 100% Local](https://img.shields.io/badge/Privacy-100%25%20Local-brightgreen)](#privacy)
+[![Privacy: 100% Local](https://img.shields.io/badge/Privacy-100%25%20Local-brightgreen)](https://masanori-satake.github.io/ShareGuard-Solo/privacy.html)
 
 <p align="center">
   <strong>Language / 言語:</strong> <a href="#english">English</a> | <a href="#japanese">日本語</a>
@@ -58,7 +58,7 @@ Share moment and meeting notes (0.6.0): the workplace round (Step 4, 2026-12-07)
 
 ## Privacy
 
-ShareGuard-Solo runs entirely in your browser. It reads only the page signals it needs for detection, and stores only your own settings on your device. The only network access it ever makes is fetching the settings file from a URL you registered yourself. See the [privacy policy](projects/web/privacy.html) for the details.
+ShareGuard-Solo runs entirely in your browser. It reads only the page signals it needs for detection, and stores only your own settings on your device. The only network access it ever makes is fetching the settings file from a URL you registered yourself. See the [privacy policy](https://masanori-satake.github.io/ShareGuard-Solo/privacy.html) for the details.
 
 ---
 
@@ -108,4 +108,4 @@ S4 棚卸しモック（0.3.0）: 検出コアがページの一覧をまとめ�
 
 ## プライバシー
 
-ShareGuard-Solo はブラウザの中で完結します。検出に必要なページの信号だけを読み、設定は自分の端末の中にだけ保存します。外部へのアクセスは、自分で登録した設定 URL からの取得だけです。詳細は[プライバシーポリシー](projects/web/privacy.html)を参照してください。
+ShareGuard-Solo はブラウザの中で完結します。検出に必要なページの信号だけを読み、設定は自分の端末の中にだけ保存します。外部へのアクセスは、自分で登録した設定 URL からの取得だけです。詳細は[プライバシーポリシー](https://masanori-satake.github.io/ShareGuard-Solo/privacy.html)を参照してください。
